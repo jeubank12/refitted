@@ -44,12 +44,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CustomCredential
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.ui.compose.AuthButton
 import com.litus_animae.refitted.ui.compose.util.appBarColors
+import com.litus_animae.refitted.ui.models.DatabaseBackupViewModel
 import com.litus_animae.refitted.ui.models.UserViewModel
 import com.litus_animae.refitted.ui.models.WorkoutViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -191,6 +193,13 @@ fun WorkoutPlanListPane(
     val fadeEndFraction = (transparentHeight + fadeHeight) / totalFadeHeight
     val paneBackground = MaterialTheme.colorScheme.background
 
+    val isAdmin by userModel.userIsAdmin.collectAsStateWithLifecycle(initialValue = false)
+    val backupLaunchers = if (isAdmin) {
+      val backupModel: DatabaseBackupViewModel = hiltViewModel()
+      DatabaseBackupDialogs(backupModel)
+      rememberDatabaseBackupLaunchers(backupModel)
+    } else null
+
     Box(Modifier.padding(contentPadding).fillMaxSize()) {
       WorkoutPlanMenu(
         Modifier.fillMaxSize(),
@@ -203,6 +212,7 @@ fun WorkoutPlanListPane(
         onSelect = onSelect,
         onCreateCustom = onCreateCustom,
         onRenameRequest = onRenameRequest,
+        backupLaunchers = backupLaunchers,
         // So the last row can scroll clear of the floating sign-in button below.
         contentPadding = PaddingValues(bottom = authBarHeight)
       )
