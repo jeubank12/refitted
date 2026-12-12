@@ -19,6 +19,8 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.nio.ByteBuffer
 
 class RoomDatabaseBackupTest {
@@ -149,21 +151,34 @@ class RoomDatabaseBackupTest {
   @Nested
   @DisplayName("export")
   inner class Export {
-    @Test
-    fun `checkpoints and closes the database, then copies it`() = runTest {
-      val out = ByteArrayOutputStream()
-      subject.export(out)
-      assertThat(out.toString()).isEqualTo("live")
-      verifyOrder {
-        db.query("PRAGMA wal_checkpoint(TRUNCATE)")
-        room.close()
+    @BeforeEach
+    fun vacuumWritesSnapshot() {
+      every { db.execSQL("VACUUM INTO ?", any()) } answers {
+        File(secondArg<Array<Any?>>()[0] as String).writeText("snapshot")
       }
     }
 
     @Test
-    fun `fails rather than exporting a file with an unmerged WAL`() = runTest {
-      File(dbFile.path + "-wal").writeText("pending")
-      assertThrows<IllegalStateException> { subject.export(ByteArrayOutputStream()) }
+    fun `copies a VACUUM INTO snapshot without closing the database`() = runTest {
+      val out = ByteArrayOutputStream()
+      subject.export(out)
+      assertThat(out.toString()).isEqualTo("snapshot")
+      verify(exactly = 0) { room.close() }
+    }
+
+    @Test
+    fun `cleans up the snapshot`() = runTest {
+      subject.export(ByteArrayOutputStream())
+      assertThat(dir.listFiles()!!.map { it.name }).containsExactly("app.db")
+    }
+
+    @Test
+    fun `cleans up the snapshot when copying fails`() = runTest {
+      val failing = object : OutputStream() {
+        override fun write(b: Int) = throw IOException("disk full")
+      }
+      assertThrows<IOException> { subject.export(failing) }
+      assertThat(dir.listFiles()!!.map { it.name }).containsExactly("app.db")
     }
   }
 }

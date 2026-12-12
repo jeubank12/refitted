@@ -34,9 +34,17 @@ class RoomDatabaseBackup internal constructor(
   private val room get() = roomProvider.refittedRoom
   private val dbFile get() = context.getDatabasePath(room.openHelper.databaseName)
 
+  /** `VACUUM INTO` needs SQLite 3.27, which Android only ships from API 30. */
   override suspend fun export(destination: OutputStream) {
     withContext(Dispatchers.IO) {
-      closeCheckpointed().inputStream().use { it.copyTo(destination) }
+      val snapshot = File(context.cacheDir, "export.db")
+      snapshot.delete()
+      try {
+        room.openHelper.writableDatabase.execSQL("VACUUM INTO ?", arrayOf(snapshot.path))
+        snapshot.inputStream().use { it.copyTo(destination) }
+      } finally {
+        snapshot.delete()
+      }
     }
   }
 
