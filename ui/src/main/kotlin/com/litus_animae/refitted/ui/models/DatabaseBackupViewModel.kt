@@ -27,7 +27,7 @@ class DatabaseBackupViewModel @Inject constructor(
     data object Idle : Status
     data class ConfirmRestore(val source: Uri) : Status
     data object InProgress : Status
-    data class Rejected(val message: String) : Status
+    data class Notice(val message: String) : Status
     data class RestartRequired(val message: String) : Status
   }
 
@@ -39,16 +39,16 @@ class DatabaseBackupViewModel @Inject constructor(
     viewModelScope.launch {
       val stream = openOrNull { contentResolver.openOutputStream(destination) }
       _status.value = if (stream == null) {
-        Status.Rejected(COULD_NOT_OPEN)
+        Status.Notice(COULD_NOT_OPEN)
       } else try {
         stream.use { backup.export(it) }
-        Status.RestartRequired("Backup saved. Refitted will now restart.")
+        Status.Notice("Backup saved.")
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         log.e(TAG, "Backup failed", e)
         deletePartial(destination)
-        Status.RestartRequired("Backup failed: ${e.message}. Refitted will now restart.")
+        Status.Notice("Backup failed: ${e.message}")
       }
     }
   }
@@ -63,12 +63,12 @@ class DatabaseBackupViewModel @Inject constructor(
     viewModelScope.launch {
       val stream = openOrNull { contentResolver.openInputStream(source) }
       _status.value = if (stream == null) {
-        Status.Rejected(COULD_NOT_OPEN)
+        Status.Notice(COULD_NOT_OPEN)
       } else try {
         when (val result = stream.use { backup.restore(it) }) {
           RestoreResult.Restored -> Status.RestartRequired("Data restored. Refitted will now restart.")
-          RestoreResult.NotARefittedBackup -> Status.Rejected("That file isn't a Refitted backup.")
-          is RestoreResult.NewerThanApp -> Status.Rejected(
+          RestoreResult.NotARefittedBackup -> Status.Notice("That file isn't a Refitted backup.")
+          is RestoreResult.NewerThanApp -> Status.Notice(
             "That backup is from a newer version of Refitted (schema ${result.backupVersion}, " +
               "this app supports ${result.appVersion}). Update the app first."
           )

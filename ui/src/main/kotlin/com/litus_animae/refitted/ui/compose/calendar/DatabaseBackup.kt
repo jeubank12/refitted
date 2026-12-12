@@ -2,6 +2,7 @@ package com.litus_animae.refitted.ui.compose.calendar
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
@@ -17,7 +18,7 @@ import com.litus_animae.refitted.ui.models.DatabaseBackupViewModel
 import com.litus_animae.refitted.ui.models.DatabaseBackupViewModel.Status
 import java.time.LocalDate
 
-class DatabaseBackupLaunchers(val backUp: () -> Unit, val restore: () -> Unit)
+class DatabaseBackupLaunchers(val backUp: (() -> Unit)?, val restore: () -> Unit)
 
 @Composable
 fun rememberDatabaseBackupLaunchers(model: DatabaseBackupViewModel): DatabaseBackupLaunchers {
@@ -29,7 +30,9 @@ fun rememberDatabaseBackupLaunchers(model: DatabaseBackupViewModel): DatabaseBac
   }
   return remember(create, open) {
     DatabaseBackupLaunchers(
-      backUp = { create.launch("refitted-backup-${LocalDate.now()}.db") },
+      backUp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        { create.launch("refitted-backup-${LocalDate.now()}.db") }
+      } else null,
       restore = { open.launch(arrayOf("*/*")) },
     )
   }
@@ -53,7 +56,7 @@ fun DatabaseBackupDialogs(model: DatabaseBackupViewModel) {
       text = { CircularProgressIndicator() },
       confirmButton = {},
     )
-    is Status.Rejected -> AlertDialog(
+    is Status.Notice -> AlertDialog(
       onDismissRequest = model::dismiss,
       text = { Text(current.message) },
       confirmButton = { Button(model::dismiss) { Text("OK") } },

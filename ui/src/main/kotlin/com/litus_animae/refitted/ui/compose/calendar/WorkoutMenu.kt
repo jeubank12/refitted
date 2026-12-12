@@ -207,7 +207,7 @@ fun WorkoutPlanMenu(
           style = MaterialTheme.typography.labelSmall
         )
       }
-      item { DataActionRow("Back up data", compact, backupLaunchers.backUp) }
+      backupLaunchers.backUp?.let { backUp -> item { DataActionRow("Back up data", compact, backUp) } }
       item { DataActionRow("Restore data", compact, backupLaunchers.restore) }
     }
   }

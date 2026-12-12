@@ -60,7 +60,7 @@ class DatabaseBackupViewModelTest {
   @DisplayName("export")
   inner class Export {
     @Test
-    fun `asks for a restart once the backup is written`() = test {
+    fun `reports success without a restart once the backup is written`() = test {
       every { contentResolver.openOutputStream(uri) } returns ByteArrayOutputStream()
       coEvery { backup.export(any()) } returns Unit
 
@@ -68,7 +68,7 @@ class DatabaseBackupViewModelTest {
       assertThat(subject.status.value).isEqualTo(Status.InProgress)
       advanceUntilIdle()
 
-      assertThat(subject.status.value).isInstanceOf(Status.RestartRequired::class.java)
+      assertThat(subject.status.value).isInstanceOf(Status.Notice::class.java)
     }
 
     @Test
@@ -78,19 +78,19 @@ class DatabaseBackupViewModelTest {
       subject.export(uri)
       advanceUntilIdle()
 
-      assertThat(subject.status.value).isInstanceOf(Status.Rejected::class.java)
+      assertThat(subject.status.value).isInstanceOf(Status.Notice::class.java)
       coVerify(exactly = 0) { backup.export(any()) }
     }
 
     @Test
-    fun `deletes the partial file and asks for a restart when writing fails`() = test {
+    fun `deletes the partial file and reports the failure without a restart when writing fails`() = test {
       every { contentResolver.openOutputStream(uri) } returns ByteArrayOutputStream()
       coEvery { backup.export(any()) } throws IOException("disk full")
 
       subject.export(uri)
       advanceUntilIdle()
 
-      assertThat(subject.status.value).isInstanceOf(Status.RestartRequired::class.java)
+      assertThat(subject.status.value).isInstanceOf(Status.Notice::class.java)
       verify { DocumentsContract.deleteDocument(contentResolver, uri) }
     }
 
@@ -147,7 +147,7 @@ class DatabaseBackupViewModelTest {
       restore(RestoreResult.NotARefittedBackup)
       advanceUntilIdle()
 
-      assertThat(subject.status.value).isInstanceOf(Status.Rejected::class.java)
+      assertThat(subject.status.value).isInstanceOf(Status.Notice::class.java)
     }
 
     @Test
@@ -156,8 +156,8 @@ class DatabaseBackupViewModelTest {
       advanceUntilIdle()
 
       val status = subject.status.value
-      assertThat(status).isInstanceOf(Status.Rejected::class.java)
-      assertThat((status as Status.Rejected).message).contains("16")
+      assertThat(status).isInstanceOf(Status.Notice::class.java)
+      assertThat((status as Status.Notice).message).contains("16")
     }
 
     @Test
@@ -167,7 +167,7 @@ class DatabaseBackupViewModelTest {
       subject.confirmRestore()
       advanceUntilIdle()
 
-      assertThat(subject.status.value).isInstanceOf(Status.Rejected::class.java)
+      assertThat(subject.status.value).isInstanceOf(Status.Notice::class.java)
       coVerify(exactly = 0) { backup.restore(any()) }
     }
 
