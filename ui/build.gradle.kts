@@ -63,7 +63,7 @@ dependencies {
     api(libs.javax.inject)
 
     // Dependency Injection
-    api(libs.dagger.hilt.android)
+    implementation(libs.dagger.hilt.android)
     ksp(libs.dagger.hilt.android.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
