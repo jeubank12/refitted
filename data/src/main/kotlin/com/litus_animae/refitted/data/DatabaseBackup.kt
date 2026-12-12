@@ -7,9 +7,10 @@ import java.io.OutputStream
  * Whole-database export and restore, for moving data between installs that can't update in
  * place (e.g. a Play internal-sharing build signed with a different key).
  *
- * Both operations close the live database to get a consistent file, so the app must restart
- * the process after [export] and after a [RestoreResult.Restored] restore before touching any
- * repository again. A rejected restore leaves the database open and untouched.
+ * [export] snapshots the live database without closing it. [restore] has to close the live
+ * database to swap the file in, so after [RestoreResult.Restored] the app must restart the
+ * process before touching any repository again. A rejected restore leaves the database open and
+ * untouched.
  */
 interface DatabaseBackup {
   suspend fun export(destination: OutputStream)
