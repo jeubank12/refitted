@@ -106,11 +106,18 @@ updates:
   directories: 
     - "/web"
     - "/admin"
+    - "/infra"
   schedule:
     interval: "weekly"
   open-pull-requests-limit: 10
   reviewers:
   - "jeubank12"
+  ignore:
+    # Blocked on peer support: eslint-plugin-import (eslint 10), typescript-eslint (typescript 7)
+    - dependency-name: "eslint"
+      versions: ["10.x"]
+    - dependency-name: "typescript"
+      versions: ["7.x"]
   groups:
     next:
       patterns:
@@ -138,7 +145,8 @@ updates:
       - "esbuild"
       - "@types/node"
       - "@aws-sdk/*"
-      - "aws-cdk"
+      - "aws-cdk*"
+      - "constructs"
       - "@types/aws*"
       - "firebase*"
       - "*lodash*"
