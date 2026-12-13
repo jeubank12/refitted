@@ -34,12 +34,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.ui.compose.Changelog
 import com.litus_animae.refitted.ui.compose.util.cutoutAffects
 import com.litus_animae.refitted.ui.compose.util.rememberDisplayCutoutBoundingRects
+import com.litus_animae.refitted.ui.models.PlanJsonViewModel
 import com.litus_animae.refitted.ui.models.UserViewModel
 import com.litus_animae.refitted.ui.models.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +84,8 @@ fun Calendar(
       editMode = true
     }
   }
+  val planJsonModel: PlanJsonViewModel = hiltViewModel()
+  val planJsonLaunchers = rememberPlanJsonLaunchers(planJsonModel, selectedWorkoutPlan)
   val savedSelectedPlanLoading = workoutModel.savedStateLoading
   val completedDaysLoading = workoutModel.completedDaysLoading
 
@@ -162,6 +166,9 @@ fun Calendar(
               renameError = null
             },
             onDeleteRequest = { deleteTarget = it },
+            onExportPlan = planJsonLaunchers.exportPlan,
+            onExportDay = planJsonLaunchers.exportDay,
+            onImportDay = planJsonLaunchers.importDay,
             copyMode = copyMode,
             onCopyModeChange = { copyMode = it },
             onCopyFromDay = { fromDay ->
@@ -211,6 +218,7 @@ fun Calendar(
               planMenuOpen = false
               showCreateCustomDialog = true
             },
+            onImportPlan = planJsonLaunchers.importPlan,
             onRenameRequest = {
               renameTarget = it.workout
               renameError = null
@@ -221,6 +229,25 @@ fun Calendar(
     )
     SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
   }
+
+  PlanJsonDialogs(
+    planJsonModel,
+    onPlanImported = { plan ->
+      planMenuOpen = false
+      editMode = false
+      copyMode = false
+      deleteMode = false
+      workoutModel.loadWorkoutDaysCompleted(plan)
+      // TODO localize
+      scope.launch { snackbarHostState.showSnackbar("Imported \"${plan.workout}\"") }
+    },
+    onDayImported = { plan, day ->
+      workoutModel.loadWorkoutDaysCompleted(plan)
+      // TODO localize
+      scope.launch { snackbarHostState.showSnackbar("Imported Day $day") }
+    },
+    onExported = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+  )
 
   if (showCreateCustomDialog) {
     NewCustomWorkoutDialog(

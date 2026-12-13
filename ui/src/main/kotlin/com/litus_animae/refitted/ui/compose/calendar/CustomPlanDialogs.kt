@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
@@ -60,6 +61,50 @@ fun NewCustomWorkoutDialog(
     confirmButton = {
       Button(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) {
         Text("Create")
+      }
+    },
+    dismissButton = { DialogCancelButton(onDismissRequest) }
+  )
+}
+
+/**
+ * Names a plan being imported from a file whose own name is blank or already taken. [errorMessage]
+ * says which, and stays until the user imports again.
+ */
+@Composable
+fun ImportPlanNameDialog(
+  suggestedName: String,
+  errorMessage: String?,
+  onDismissRequest: () -> Unit,
+  onImport: (String) -> Unit
+) {
+  var name by rememberSaveable(suggestedName) { mutableStateOf(suggestedName) }
+  AlertDialog(
+    onDismissRequest = onDismissRequest,
+    // TODO localize
+    title = { Text("Import Plan") },
+    text = {
+      Column {
+        Text(
+          errorMessage ?: "Give the imported plan a name.",
+          color = if (errorMessage != null) MaterialTheme.colorScheme.error else Color.Unspecified,
+          style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(Modifier.height(16.dp))
+        TextField(
+          value = name,
+          onValueChange = { name = it },
+          label = { Text("Plan name") },
+          singleLine = true,
+          isError = errorMessage != null,
+          modifier = Modifier.fillMaxWidth()
+        )
+      }
+    },
+    confirmButton = {
+      Button(onClick = { onImport(name.trim()) }, enabled = name.isNotBlank()) {
+        // TODO localize
+        Text("Import")
       }
     },
     dismissButton = { DialogCancelButton(onDismissRequest) }
@@ -200,7 +245,8 @@ fun DayEditDialog(
   onDismissRequest: () -> Unit,
   onEditDay: () -> Unit,
   onClear: () -> Unit,
-  onSetRest: (isRest: Boolean) -> Unit
+  onSetRest: (isRest: Boolean) -> Unit,
+  onExport: () -> Unit = {}
 ) {
   // A plain Dialog+Surface instead of AlertDialog - this is really a compact action list, and
   // AlertDialog's title/text/buttons scaffold (sized for a couple of lines of prose plus a
@@ -233,6 +279,10 @@ fun DayEditDialog(
           }
           DayEditAction("Make rest day") {
             onSetRest(true)
+            onDismissRequest()
+          }
+          DayEditAction("Export day") {
+            onExport()
             onDismissRequest()
           }
         }
