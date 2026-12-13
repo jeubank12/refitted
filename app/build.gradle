@@ -15,7 +15,7 @@ android {
     defaultConfig {
         applicationId = "com.litus_animae.refitted"
         minSdk = 26
-        compileSdk = 37
+        compileSdk { version = release(37) { it.minorApiLevel = 1 } }
         targetSdk = 37
         versionCode = 3726013
         versionName = "1.4.11-SNAPSHOT"
