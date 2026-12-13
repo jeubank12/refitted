@@ -2,6 +2,7 @@ import com.android.build.api.dsl.LibraryExtension
 
 plugins {
     id("com.android.library")
+    alias(libs.plugins.jetbrains.kotlin.serialization)
 }
 
 extensions.configure<LibraryExtension> {
@@ -38,6 +39,8 @@ dependencies {
 
     // Paging (used directly in repository interfaces)
     implementation(libs.androidx.paging.common)
+
+    implementation(libs.kotlinx.serialization.json)
 
     // Testing
     testImplementation(platform(libs.junit))
