@@ -1,0 +1,4 @@
+local.properties
+app/google-services.json
+web/.env.development.local
+developer_key

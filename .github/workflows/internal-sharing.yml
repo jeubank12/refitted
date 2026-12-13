@@ -1,0 +1,94 @@
+name: Internal App Sharing
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to build
+        required: true
+        default: master
+
+permissions:
+  contents: read
+
+jobs:
+  share:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: "17"
+          distribution: "temurin"
+
+      - name: Decode google-services.json
+        env:
+          FIREBASE_SECRET: ${{ secrets.FIREBASE_SECRET }}
+        run: echo "$FIREBASE_SECRET" | base64 --decode > app/google-services.json
+
+      # Internal sharing accepts any signing key and re-signs with its own, so a
+      # throwaway key keeps the real upload key off CI entirely.
+      - name: Generate throwaway signing key
+        run: |
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/sharing.jks" \
+            -storepass throwaway -keypass throwaway \
+            -alias sharing -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Internal Sharing"
+
+      - name: set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Build release bundle
+        env:
+          ORG_GRADLE_PROJECT_Refitted_IdentityPoolId: ${{ secrets.REFITTED_IDENTITYPOOLID }}
+          ORG_GRADLE_PROJECT_Refitted_OpenIdSource: ${{ secrets.REFITTED_OPENIDSOURCE }}
+        run: >
+          ./gradlew :app:bundleRelease
+          -Pandroid.injected.signing.store.file="$RUNNER_TEMP/sharing.jks"
+          -Pandroid.injected.signing.store.password=throwaway
+          -Pandroid.injected.signing.key.alias=sharing
+          -Pandroid.injected.signing.key.password=throwaway
+
+      - name: Authenticate to Google Play
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      # Uploaded with curl rather than a marketplace action so the download link
+      # never reaches the (public) job log.
+      - name: Upload to Internal App Sharing
+        id: upload
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          response=$(curl -sS --fail-with-body \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary @app/build/outputs/bundle/release/app-release.aab \
+            "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/internalappsharing/com.litus_animae.refitted/artifacts/bundle?uploadType=media") \
+            || { echo "Upload failed: $response"; exit 1; }
+          url=$(jq -r '.downloadUrl // empty' <<< "$response")
+          if [ -z "$url" ]; then echo "No downloadUrl in response"; exit 1; fi
+          echo "::add-mask::$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post link to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          URL: ${{ steps.upload.outputs.url }}
+          REF: ${{ inputs.ref || github.ref_name }}
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle)
+          jq -n --arg text "Refitted $version ($REF @ $sha): <$URL|install via Internal App Sharing>" '{text: $text}' \
+            | curl -sS --fail -o /dev/null -H "Content-Type: application/json" --data @- "$SLACK_WEBHOOK_URL"

@@ -7,7 +7,7 @@ plugins {
 
 extensions.configure<LibraryExtension> {
     namespace = "com.litus_animae.refitted.room"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         minSdk = 26
@@ -67,4 +67,5 @@ dependencies {
     testRuntimeOnly(libs.bundles.junit.runtime)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.truth)
 }

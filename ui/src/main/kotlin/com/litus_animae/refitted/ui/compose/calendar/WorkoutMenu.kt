@@ -72,6 +72,7 @@ fun WorkoutPlanMenu(
   onSelect: (WorkoutPlan) -> Unit,
   onCreateCustom: () -> Unit = {},
   onRenameRequest: (WorkoutPlan) -> Unit = {},
+  backupLaunchers: DatabaseBackupLaunchers? = null,
   // Extra space at the bottom of the scrollable content - e.g. clearance for a floating overlay
   // anchored below this list (see WorkoutPlanListPane's sign-in button).
   contentPadding: PaddingValues = PaddingValues()
@@ -195,7 +196,35 @@ fun WorkoutPlanMenu(
         HorizontalDivider()
       }
     }
+
+    if (backupLaunchers != null) {
+      item {
+        Text(
+          "DATA",
+          Modifier
+            .fillMaxWidth()
+            .padding(start = 10.dp, top = 18.dp, bottom = 4.dp),
+          style = MaterialTheme.typography.labelSmall
+        )
+      }
+      backupLaunchers.backUp?.let { backUp -> item { DataActionRow("Back up data", compact, backUp) } }
+      item { DataActionRow("Restore data", compact, backupLaunchers.restore) }
+    }
   }
+}
+
+@Composable
+private fun DataActionRow(label: String, compact: Boolean, onClick: () -> Unit) {
+  Text(
+    label,
+    Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(horizontal = 10.dp, vertical = if (compact) 10.dp else 15.dp),
+    color = MaterialTheme.colorScheme.primary,
+    style = MaterialTheme.typography.labelLarge
+  )
+  HorizontalDivider()
 }
 
 /**

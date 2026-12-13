@@ -6,7 +6,7 @@ plugins {
 
 extensions.configure<LibraryExtension> {
     namespace = "com.litus_animae.refitted.util"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         minSdk = 26
