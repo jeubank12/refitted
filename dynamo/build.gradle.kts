@@ -66,10 +66,6 @@ dependencies {
   // Hilt
   api(libs.dagger.hilt.android)
   ksp(libs.dagger.hilt.android.compiler)
-  constraints {
-    // Hilt lags new Kotlin metadata: https://github.com/google/dagger/issues/5415
-    ksp(libs.kotlin.metadataJvm)
-  }
 
   // AWS SDK (exposed as api - return types use these)
   implementation(libs.aws.android.sdk.ddb)

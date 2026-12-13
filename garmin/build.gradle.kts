@@ -46,10 +46,6 @@ dependencies {
   // Hilt
   api(libs.dagger.hilt.android)
   ksp(libs.dagger.hilt.android.compiler)
-  constraints {
-    // Hilt lags new Kotlin metadata: https://github.com/google/dagger/issues/5415
-    ksp(libs.kotlin.metadataJvm)
-  }
 
   // Connect IQ Mobile SDK (ConnectIQ instance exposed on GarminConnection)
   api(libs.garmin.connectiq)

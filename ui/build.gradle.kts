@@ -65,10 +65,6 @@ dependencies {
     // Dependency Injection
     implementation(libs.dagger.hilt.android)
     ksp(libs.dagger.hilt.android.compiler)
-    constraints {
-        // Hilt lags new Kotlin metadata: https://github.com/google/dagger/issues/5415
-        ksp(libs.kotlin.metadataJvm)
-    }
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // Core Android
