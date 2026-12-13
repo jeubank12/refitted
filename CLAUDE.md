@@ -320,6 +320,7 @@ GitHub Actions workflows (`.github/workflows/build.yml`):
 - **Android**: Builds on JDK 17, requires `google-services.json` secret, runs `assembleRelease`
 - **Web**: Node.js 20.15, requires Firebase/AWS secrets, runs `npm run build` and `npm run lint`
 - **Admin**: Lambda function builds, matrix strategy for changed files only
+- **Infra**: CDK app in `infra/`, runs `tsc --noEmit` and `cdk synth` (no AWS credentials needed)
 - **Checks**: Blocks fixup commit merges, path-based job filtering
 
 ## Repository Components
