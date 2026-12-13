@@ -78,6 +78,7 @@ updates:
     gradle-build-tooling:
       patterns:
         - "gradle"
+        - "gradle-wrapper"
         - "com.android.tools.build:gradle"
         - "com.android.application"
         - "com.android.library"
