@@ -4,12 +4,16 @@ import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.google.common.truth.Truth.assertThat
+import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.PlanTemplate
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.data.network.WorkoutPlanNetworkService
 import com.litus_animae.refitted.room.ExerciseDao
 import com.litus_animae.refitted.room.RefittedRoom
 import com.litus_animae.refitted.room.RefittedRoomProvider
 import com.litus_animae.refitted.room.WorkoutPlanDao
+import com.litus_animae.refitted.room.entities.RoomExercise
 import com.litus_animae.refitted.room.entities.RoomExerciseSet
 import com.litus_animae.refitted.room.entities.RoomWorkoutPlan
 import com.litus_animae.refitted.util.LogUtil
@@ -442,6 +446,222 @@ class RoomCacheWorkoutPlanRepositoryTest {
         exerciseDao.deleteExercisesForWorkout(workoutName)
         workoutPlanDao.deletePlan(workoutName)
       }
+    }
+  }
+
+  @Nested
+  @DisplayName("JSON templates")
+  inner class Templates {
+    private fun set(day: String, step: String, name: String) = RoomExerciseSet(
+      workout = workoutName,
+      day = day,
+      step = step,
+      primaryStep = RoomExerciseSet.parsePrimaryStep("$day.$step"),
+      superSetStep = RoomExerciseSet.parseSuperSetStep("$day.$step"),
+      alternateStep = RoomExerciseSet.parseAlternateStep("$day.$step"),
+      name = name,
+      note = "slow",
+      reps = 8,
+      sets = 3,
+      isToFailure = false,
+      rest = 60,
+      repsUnit = "",
+      repsRange = 2,
+      timeLimit = null,
+      timeLimitUnit = null,
+      repsSequence = emptyList()
+    )
+
+    private fun template(set: RoomExerciseSet, description: String?) = ExerciseTemplate(
+      step = set.step,
+      exerciseId = set.name,
+      description = description,
+      note = set.note,
+      sets = set.sets,
+      reps = set.reps,
+      repsRange = set.repsRange,
+      rest = set.rest,
+      isToFailure = set.isToFailure,
+      repsUnit = set.repsUnit,
+      timeLimit = set.timeLimit,
+      timeLimitUnit = set.timeLimitUnit,
+      repsSequence = set.repsSequence
+    )
+
+    private val squat = set("1", "1", "Legs_Squat")
+    private val lunge = set("1", "2", "Legs_Lunge")
+    private val squatAlt = set("1", "1.a", "Legs_Goblet Squat")
+    private val press = set("3", "1", "Shoulders_Press")
+    private val existingPlan = RoomWorkoutPlan(
+      workout = workoutName,
+      totalDays = 3,
+      restDays = listOf(2),
+      description = "Three days",
+      isCustom = true
+    )
+
+    @Test
+    fun `exportCustomPlan lists every day in order, with steps sorted and instructions attached`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
+      coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns listOf(
+        RoomExercise(workoutName, "Legs_Squat", "Sit back"),
+        RoomExercise(workoutName, "Legs_Lunge", null)
+      )
+      coEvery { exerciseDao.loadWorkoutExerciseSets(workoutName) } returns
+        listOf(lunge, press, squatAlt, squat)
+
+      // When
+      val result = subject.exportCustomPlan(existingPlan.toDomain())
+
+      // Then
+      assertThat(result).isEqualTo(
+        PlanTemplate(
+          name = workoutName,
+          description = "Three days",
+          days = listOf(
+            DayTemplate(
+              isRest = false,
+              exercises = listOf(
+                template(squat, "Sit back"),
+                template(squatAlt, null),
+                template(lunge, null)
+              )
+            ),
+            DayTemplate(isRest = true, exercises = emptyList()),
+            DayTemplate(isRest = false, exercises = listOf(template(press, null)))
+          )
+        )
+      )
+    }
+
+    @Test
+    fun `exportCustomDay snapshots just that day`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
+      coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns emptyList()
+      coEvery { exerciseDao.loadDayExerciseSets("3", workoutName) } returns listOf(press)
+
+      // When
+      val result = subject.exportCustomDay(existingPlan.toDomain(), 3)
+
+      // Then
+      assertThat(result).isEqualTo(DayTemplate(isRest = false, exercises = listOf(template(press, null))))
+    }
+
+    @Test
+    fun `importCustomPlan creates an aligned custom plan with its exercises and sets`() = runTest {
+      // Given
+      val newName = "Imported"
+      coEvery { workoutPlanDao.getByName(newName) } returns null
+      val inserted = slot<List<RoomWorkoutPlan>>()
+      coEvery { workoutPlanDao.insertAll(capture(inserted)) } returns Unit
+      val exercises = slot<List<RoomExercise>>()
+      coEvery { exerciseDao.storeExercises(capture(exercises)) } returns Unit
+      val sets = slot<List<RoomExerciseSet>>()
+      coEvery { exerciseDao.storeExerciseSets(capture(sets)) } returns Unit
+      val template = PlanTemplate(
+        name = workoutName,
+        description = "Three days",
+        days = listOf(
+          DayTemplate(false, listOf(template(squat, "Sit back"), template(squatAlt, null))),
+          DayTemplate(true, emptyList()),
+          // The same exercise without instructions must not blank out day 1's.
+          DayTemplate(false, listOf(template(press, null), template(squat.copy(day = "3", step = "2"), null)))
+        )
+      )
+
+      // When
+      val result = subject.importCustomPlan(template, newName)
+
+      // Then
+      val plan = inserted.captured.single()
+      assertThat(result.getOrNull()).isEqualTo(plan.toDomain())
+      assertThat(plan.workout).isEqualTo(newName)
+      assertThat(plan.isCustom).isTrue()
+      assertThat(plan.totalDays).isEqualTo(3)
+      assertThat(plan.restDays).containsExactly(2)
+      assertThat(plan.description).isEqualTo("Three days")
+      assertThat(plan.workoutStartDate).isNotEqualTo(Instant.ofEpochMilli(0))
+      assertThat(exercises.captured).containsExactly(
+        RoomExercise(newName, "Legs_Squat", "Sit back"),
+        RoomExercise(newName, "Legs_Goblet Squat", null),
+        RoomExercise(newName, "Shoulders_Press", null)
+      )
+      assertThat(sets.captured).containsExactly(
+        squat.copy(workout = newName),
+        squatAlt.copy(workout = newName),
+        press.copy(workout = newName),
+        set("3", "2", "Legs_Squat").copy(workout = newName)
+      )
+      coVerifyOrder {
+        workoutPlanDao.insertAll(any())
+        exerciseDao.storeExercises(any())
+        exerciseDao.storeExerciseSets(any())
+      }
+    }
+
+    @Test
+    fun `importCustomPlan fails without writing when the name is taken`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
+
+      // When
+      val result = subject.importCustomPlan(PlanTemplate(workoutName, "", emptyList()), workoutName)
+
+      // Then
+      assertThat(result.isFailure).isTrue()
+      coVerify(exactly = 0) { workoutPlanDao.insertAll(any()) }
+      coVerify(exactly = 0) { exerciseDao.storeExerciseSets(any()) }
+    }
+
+    @Test
+    fun `importCustomDay appends a day, keeping instructions the file doesn't replace`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
+      coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns listOf(
+        RoomExercise(workoutName, "Legs_Squat", "Sit back"),
+        RoomExercise(workoutName, "Legs_Lunge", "Step long")
+      )
+      val exercises = slot<List<RoomExercise>>()
+      coEvery { exerciseDao.storeExercises(capture(exercises)) } returns Unit
+      val sets = slot<List<RoomExerciseSet>>()
+      coEvery { exerciseDao.storeExerciseSets(capture(sets)) } returns Unit
+      val day = DayTemplate(
+        false,
+        listOf(template(squat, null), template(lunge, "Knee over ankle"), template(press, "Brace"))
+      )
+
+      // When
+      val newDay = subject.importCustomDay(existingPlan.toDomain(), day)
+
+      // Then
+      assertThat(newDay).isEqualTo(4)
+      assertThat(exercises.captured).containsExactly(
+        RoomExercise(workoutName, "Legs_Lunge", "Knee over ankle"),
+        RoomExercise(workoutName, "Shoulders_Press", "Brace")
+      )
+      assertThat(sets.captured).containsExactly(
+        squat.copy(day = "4"),
+        lunge.copy(day = "4"),
+        set("4", "1", "Shoulders_Press").copy(step = "1")
+      ).inOrder()
+      coVerify { workoutPlanDao.update(existingPlan.copy(totalDays = 4)) }
+    }
+
+    @Test
+    fun `importCustomDay marks an imported rest day`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
+      coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns emptyList()
+      coEvery { exerciseDao.storeExercises(any()) } returns Unit
+      coEvery { exerciseDao.storeExerciseSets(any()) } returns Unit
+
+      // When
+      subject.importCustomDay(existingPlan.toDomain(), DayTemplate(true, emptyList()))
+
+      // Then
+      coVerify { workoutPlanDao.update(existingPlan.copy(totalDays = 4, restDays = listOf(2, 4))) }
     }
   }
 }

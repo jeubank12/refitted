@@ -44,6 +44,9 @@ interface ExerciseDao {
   @Query("select * from exerciseset where day = :day and workout = :workout order by primaryStep")
   suspend fun loadDayExerciseSets(day: String, workout: String): List<RoomExerciseSet>
 
+  @Query("select * from exerciseset where workout = :workout")
+  suspend fun loadWorkoutExerciseSets(workout: String): List<RoomExerciseSet>
+
   /**
    * Highest [RoomExerciseSet.primaryStep] used on [day], or 0 if the day has no exercises yet -
    * used to pick the next step when a custom exercise is added.
@@ -66,6 +69,9 @@ interface ExerciseDao {
 
   @Query("select * from exercise where exercise_name = :name and exercise_workout = :workout")
   fun getExercise(name: String, workout: String): Flow<RoomExercise?>
+
+  @Query("select * from exercise where exercise_workout = :workout")
+  suspend fun loadWorkoutExercises(workout: String): List<RoomExercise>
 
   /**
    * Locally-synced exercises whose id starts with [prefix] (pass "$muscleGroup_") - the muscle

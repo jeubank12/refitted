@@ -8,8 +8,13 @@ import androidx.paging.map
 import androidx.room.withTransaction
 import com.litus_animae.refitted.data.WorkoutPlanRepository
 import com.litus_animae.refitted.data.network.WorkoutPlanNetworkService
+import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.PlanTemplate
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.room.RefittedRoomProvider
+import com.litus_animae.refitted.room.entities.RoomExercise
+import com.litus_animae.refitted.room.entities.RoomExerciseSet
 import com.litus_animae.refitted.room.entities.RoomWorkoutPlan
 import com.litus_animae.refitted.util.LogUtil
 import kotlinx.coroutines.Dispatchers
@@ -65,13 +70,15 @@ class RoomCacheWorkoutPlanRepository @Inject constructor(
         return workoutPlanDao.update(RoomWorkoutPlan.fromDomain(workoutPlan.copy(globalAlternate = index)))
     }
 
+    // Self-authored plans start "today" - there's no admin-defined day one to align to.
+    private fun startOfToday(): Instant =
+        LocalDate.now(ZoneId.systemDefault()).atStartOfDay(ZoneId.systemDefault()).toInstant()
+
     override suspend fun createCustomPlan(name: String): WorkoutPlan {
-        // Self-authored plans start "today" - there's no admin-defined day one to align to.
-        val startOfToday = LocalDate.now(ZoneId.systemDefault()).atStartOfDay(ZoneId.systemDefault()).toInstant()
         val plan = RoomWorkoutPlan(
             workout = name,
             totalDays = 0,
-            workoutStartDate = startOfToday,
+            workoutStartDate = startOfToday(),
             isCustom = true
         )
         workoutPlanDao.insertAll(listOf(plan))
@@ -190,6 +197,145 @@ class RoomCacheWorkoutPlanRepository @Inject constructor(
             exerciseDao.deleteDayCompletionsForWorkout(name)
             exerciseDao.deleteExercisesForWorkout(name)
             workoutPlanDao.deletePlan(name)
+        }
+    }
+
+    override suspend fun exportCustomPlan(workoutPlan: WorkoutPlan): PlanTemplate {
+        val exerciseDao = database.getExerciseDao()
+        val plan = workoutPlanDao.getByName(workoutPlan.workout)
+            ?: RoomWorkoutPlan.fromDomain(workoutPlan)
+        val descriptions = exerciseDao.loadWorkoutExercises(plan.workout).associate { it.id to it.description }
+        val setsByDay = exerciseDao.loadWorkoutExerciseSets(plan.workout).groupBy { it.day }
+        return PlanTemplate(
+            name = plan.workout,
+            description = plan.description,
+            days = (1..plan.totalDays).map { day ->
+                dayTemplate(day in plan.restDays, setsByDay[day.toString()].orEmpty(), descriptions)
+            }
+        )
+    }
+
+    override suspend fun exportCustomDay(workoutPlan: WorkoutPlan, day: Int): DayTemplate {
+        val exerciseDao = database.getExerciseDao()
+        val plan = workoutPlanDao.getByName(workoutPlan.workout)
+            ?: RoomWorkoutPlan.fromDomain(workoutPlan)
+        val descriptions = exerciseDao.loadWorkoutExercises(plan.workout).associate { it.id to it.description }
+        return dayTemplate(
+            day in plan.restDays,
+            exerciseDao.loadDayExerciseSets(day.toString(), plan.workout),
+            descriptions
+        )
+    }
+
+    override suspend fun importCustomPlan(template: PlanTemplate, name: String): Result<WorkoutPlan> {
+        val exerciseDao = database.getExerciseDao()
+        return database.withTransaction {
+            if (workoutPlanDao.getByName(name) != null) {
+                return@withTransaction Result.failure(IllegalStateException("A plan named \"$name\" already exists."))
+            }
+            val plan = RoomWorkoutPlan(
+                workout = name,
+                totalDays = template.days.size,
+                workoutStartDate = startOfToday(),
+                restDays = template.days.withIndex().filter { it.value.isRest }.map { it.index + 1 },
+                description = template.description,
+                isCustom = true
+            )
+            workoutPlanDao.insertAll(listOf(plan))
+            exerciseDao.storeExercises(exerciseRows(name, template.days.flatMap { it.exercises }, existing = emptyMap()))
+            exerciseDao.storeExerciseSets(template.days.flatMapIndexed { index, day -> exerciseSetRows(name, index + 1, day) })
+            Result.success(plan.toDomain())
+        }
+    }
+
+    override suspend fun importCustomDay(workoutPlan: WorkoutPlan, day: DayTemplate): Int {
+        val exerciseDao = database.getExerciseDao()
+        return database.withTransaction {
+            val currentPlan = workoutPlanDao.getByName(workoutPlan.workout)
+                ?: RoomWorkoutPlan.fromDomain(workoutPlan)
+            val newDay = currentPlan.totalDays + 1
+            val existing = exerciseDao.loadWorkoutExercises(currentPlan.workout).associateBy { it.id }
+            exerciseDao.storeExercises(exerciseRows(currentPlan.workout, day.exercises, existing))
+            exerciseDao.storeExerciseSets(exerciseSetRows(currentPlan.workout, newDay, day))
+            workoutPlanDao.update(
+                currentPlan.copy(
+                    totalDays = newDay,
+                    restDays = if (day.isRest) currentPlan.restDays + newDay else currentPlan.restDays
+                )
+            )
+            newDay
+        }
+    }
+
+    private fun dayTemplate(
+        isRest: Boolean,
+        sets: List<RoomExerciseSet>,
+        descriptions: Map<String, String?>
+    ) = DayTemplate(
+        isRest = isRest,
+        exercises = if (isRest) emptyList() else sets
+            .sortedWith(compareBy({ it.primaryStep }, { it.superSetStep ?: -1 }, { it.alternateStep.orEmpty() }))
+            .map { set ->
+                ExerciseTemplate(
+                    step = set.step,
+                    exerciseId = set.name,
+                    description = descriptions[set.name],
+                    note = set.note,
+                    sets = set.sets,
+                    reps = set.reps,
+                    repsRange = set.repsRange,
+                    rest = set.rest,
+                    isToFailure = set.isToFailure,
+                    repsUnit = set.repsUnit,
+                    timeLimit = set.timeLimit,
+                    timeLimitUnit = set.timeLimitUnit,
+                    repsSequence = set.repsSequence
+                )
+            }
+    )
+
+    /**
+     * The exercise rows [exercises] need - written before their sets, which reference them. A row is
+     * only returned when it's new or its instructions change: storeExercises REPLACEs, so a blank
+     * incoming description would otherwise wipe an [existing] one.
+     */
+    private fun exerciseRows(
+        workout: String,
+        exercises: List<ExerciseTemplate>,
+        existing: Map<String, RoomExercise>
+    ): List<RoomExercise> = exercises.groupBy { it.exerciseId }.mapNotNull { (id, uses) ->
+        val incoming = uses.firstNotNullOfOrNull { it.description?.takeIf(String::isNotBlank) }
+        val current = existing[id]
+        when {
+            current == null -> RoomExercise(workout = workout, id = id, description = incoming)
+            incoming != null && incoming != current.description -> current.copy(description = incoming)
+            else -> null
+        }
+    }
+
+    private fun exerciseSetRows(workout: String, dayNumber: Int, day: DayTemplate): List<RoomExerciseSet> {
+        val dayId = dayNumber.toString()
+        return day.exercises.map { exercise ->
+            RoomExerciseSet(
+                workout = workout,
+                day = dayId,
+                step = exercise.step,
+                // Sort columns are derived from the day-prefixed id, not the step - see RoomExerciseSet.
+                primaryStep = RoomExerciseSet.parsePrimaryStep("$dayId.${exercise.step}"),
+                superSetStep = RoomExerciseSet.parseSuperSetStep("$dayId.${exercise.step}"),
+                alternateStep = RoomExerciseSet.parseAlternateStep("$dayId.${exercise.step}"),
+                name = exercise.exerciseId,
+                note = exercise.note,
+                reps = exercise.reps,
+                sets = exercise.sets,
+                isToFailure = exercise.isToFailure,
+                rest = exercise.rest,
+                repsUnit = exercise.repsUnit,
+                repsRange = exercise.repsRange,
+                timeLimit = exercise.timeLimit,
+                timeLimitUnit = exercise.timeLimitUnit,
+                repsSequence = exercise.repsSequence
+            )
         }
     }
 }
