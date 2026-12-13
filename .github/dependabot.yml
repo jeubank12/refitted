@@ -138,6 +138,7 @@ updates:
       - "esbuild"
       - "@types/node"
       - "@aws-sdk/*"
+      - "aws-cdk"
       - "@types/aws*"
       - "firebase*"
       - "*lodash*"
