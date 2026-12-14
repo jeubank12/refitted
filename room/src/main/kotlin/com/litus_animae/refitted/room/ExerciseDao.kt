@@ -161,6 +161,9 @@ interface ExerciseDao {
   @Query("UPDATE exerciseset SET workout = :newName WHERE workout = :oldName")
   suspend fun renameExerciseSetWorkout(oldName: String, newName: String)
 
+  @Query("select completed from setrecord where completed > :since")
+  suspend fun getSetTimesSince(since: Instant): List<Instant?>
+
   @Query("select * from DayCompletion where workout = :workout")
   fun getDayCompletions(workout: String): Flow<List<RoomDayCompletion>>
 

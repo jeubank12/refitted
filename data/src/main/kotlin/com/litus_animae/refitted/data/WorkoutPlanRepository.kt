@@ -31,6 +31,7 @@ interface WorkoutPlanRepository {
   suspend fun setWorkoutLastViewedDay(workoutPlan: WorkoutPlan, day: Int)
   suspend fun setWorkoutStartDate(workoutPlan: WorkoutPlan, startDate: Instant)
   suspend fun setWorkoutGlobalAlternate(workoutPlan: WorkoutPlan, index: Int)
+  suspend fun setWorkoutFollowsCalendar(workoutPlan: WorkoutPlan, followsCalendar: Boolean)
 
   /**
    * Creates a new empty, user-authored workout plan, already aligned to today.
