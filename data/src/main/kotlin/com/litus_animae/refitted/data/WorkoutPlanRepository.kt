@@ -1,6 +1,8 @@
 package com.litus_animae.refitted.data
 
 import androidx.paging.PagingData
+import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.PlanTemplate
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -79,4 +81,27 @@ interface WorkoutPlanRepository {
    * Deletes a user-authored plan and all of its days, exercises, and completion history.
    */
   suspend fun deleteCustomPlan(name: String)
+
+  /**
+   * Snapshots a custom plan's days, exercises, and exercise instructions. Start date, completions,
+   * and set records are not part of a template.
+   */
+  suspend fun exportCustomPlan(workoutPlan: WorkoutPlan): PlanTemplate
+
+  /**
+   * Snapshots [day] of a custom plan, as [exportCustomPlan] would.
+   */
+  suspend fun exportCustomDay(workoutPlan: WorkoutPlan, day: Int): DayTemplate
+
+  /**
+   * Creates a new custom plan named [name] from [template], aligned to today. Fails without making
+   * any changes if [name] is already taken by another plan.
+   */
+  suspend fun importCustomPlan(template: PlanTemplate, name: String): Result<WorkoutPlan>
+
+  /**
+   * Appends [day] to a custom plan as a new day and returns its day number. An instruction in the
+   * template replaces the plan's existing one for that exercise; a missing one leaves it as is.
+   */
+  suspend fun importCustomDay(workoutPlan: WorkoutPlan, day: DayTemplate): Int
 }

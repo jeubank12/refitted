@@ -65,6 +65,9 @@ fun WorkoutDetailPane(
   onEditModeChange: (Boolean) -> Unit,
   onRenameRequest: (String) -> Unit,
   onDeleteRequest: (String) -> Unit,
+  onExportPlan: () -> Unit,
+  onExportDay: (day: Int) -> Unit,
+  onImportDay: () -> Unit,
   copyMode: Boolean,
   onCopyModeChange: (Boolean) -> Unit,
   onCopyFromDay: (day: Int) -> Unit,
@@ -167,6 +170,17 @@ fun WorkoutDetailPane(
                     .fillMaxWidth()
                     .clickable {
                       onDeleteRequest(selectedWorkoutPlan.workout)
+                      setExpanded(false)
+                    }
+                    .padding(start = 5.dp, end = 15.dp)
+                    .padding(vertical = 5.dp))
+                // TODO localize
+                Text(
+                  "Export plan",
+                  Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                      onExportPlan()
                       setExpanded(false)
                     }
                     .padding(start = 5.dp, end = 15.dp)
@@ -295,6 +309,17 @@ fun WorkoutDetailPane(
                 }
                 .padding(start = 5.dp, end = 15.dp)
                 .padding(vertical = 5.dp))
+            Text(
+              // TODO localize
+              "Import day…",
+              Modifier
+                .fillMaxWidth()
+                .clickable {
+                  showAddMenu = false
+                  onImportDay()
+                }
+                .padding(start = 5.dp, end = 15.dp)
+                .padding(vertical = 5.dp))
           }
         }
       }
@@ -334,6 +359,7 @@ fun WorkoutDetailPane(
           navigateToWorkoutDay(selectedWorkoutPlan, day, true)
           workoutModel.setLastViewedDay(selectedWorkoutPlan, day)
         },
+        onExportDay = onExportDay,
         copyMode = copyMode,
         onCancelCopy = { onCopyModeChange(false) },
         onCopyFromDay = onCopyFromDay,

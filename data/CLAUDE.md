@@ -20,6 +20,11 @@ Pure Kotlin domain layer defining business models and repository interfaces with
 - `models/ExerciseRecord.kt` - Aggregates set + records + pagination hints
 - `models/Record.kt` - Historical performance with volume calculation
 - `models/WorkoutPlan.kt` - Workout program definition
+- `models/PlanTemplate.kt` - A custom plan's or day's structure without install state (start date,
+  completions, records) - what JSON export/import carries
+- `json/PlanJson.kt` - Encodes/decodes plan and day JSON files (kotlinx.serialization). The `@Serializable`
+  DTOs are private to the file, so no other module needs the serialization dependency; bump `VERSION`
+  only for a change an older app can't read (new optional keys are already ignored by older readers)
 - `repository/ExerciseRepository.kt` - Exercise data operations interface
 - `repository/WorkoutPlanRepository.kt` - Workout plan operations interface
 - `repository/SavedStateRepository.kt` - State persistence interface
@@ -28,6 +33,7 @@ Pure Kotlin domain layer defining business models and repository interfaces with
 
 - Pure Kotlin (no Android)
 - Kotlin Coroutines for Flow
+- kotlinx.serialization JSON (`implementation` only, for `json/PlanJson.kt`)
 - Paging 3 for pagination abstractions (exposed as `api`)
 
 ## Testing
