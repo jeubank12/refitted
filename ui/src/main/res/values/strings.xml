@@ -74,13 +74,22 @@
         <item quantity="one">Complete %1$d Rep</item>
         <item quantity="other">Complete %1$d Reps</item>
     </plurals>
-    <string name="daily_reminder_menu">Daily reminder</string>
     <string name="daily_reminder_title">Daily reminder</string>
-    <string name="daily_reminder_description">Get a notification that opens your next workout in this plan. It skips days you\'ve already worked out.</string>
-    <string name="daily_reminder_enabled">Remind me</string>
     <string name="daily_reminder_time">Time</string>
     <string name="daily_reminder_blocked">Notifications are turned off for Refitted. Turn them on to get reminders.</string>
     <string name="daily_reminder_open_settings">Open notification settings</string>
     <string name="daily_reminder_save">Save</string>
     <string name="daily_reminder_cancel">Cancel</string>
+    <string name="daily_reminder_description_calendar">A notification on workout days that opens the day for today\'s date. Skipped on rest days and once you\'ve logged a set.</string>
+    <string name="daily_reminder_description_sequence">A notification on the days you pick that opens your next unfinished day. Skipped once you\'ve logged a set.</string>
+    <string name="schedule_title">Schedule</string>
+    <string name="schedule_menu">Schedule and reminder</string>
+    <string name="schedule_done">Done</string>
+    <string name="schedule_follow_calendar">Follow calendar dates</string>
+    <string name="schedule_follow_calendar_on">Each plan day falls on a date, starting from your start date.</string>
+    <string name="schedule_follow_calendar_off">Days run in order, and the next one waits for you, whatever the date.</string>
+    <string name="sequence_day">Day %1$d</string>
+    <string name="sequence_up_next">Up next</string>
+    <string name="sequence_rest">Rest</string>
+    <string name="sequence_done">Done</string>
 </resources>

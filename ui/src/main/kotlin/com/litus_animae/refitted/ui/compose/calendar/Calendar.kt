@@ -116,6 +116,8 @@ fun WorkoutCalendar(
   deleteMode: Boolean = false,
   onCancelDelete: () -> Unit = {},
   onDeleteDays: (days: Set<Int>) -> Unit = {},
+  // Appended below the grid in the stacked layout only - wideLayout has no height to spare.
+  footer: (@Composable () -> Unit)? = null,
   navigateToDay: (Int) -> Unit,
 ) {
   LaunchedEffect(plan) {
@@ -284,6 +286,7 @@ fun WorkoutCalendar(
             }
           }
         }
+        if (includeMonthLegendToggle && footer != null) item { footer() }
       }
     }
   val bodyModifier = Modifier

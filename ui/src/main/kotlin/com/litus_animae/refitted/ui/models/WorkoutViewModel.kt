@@ -221,6 +221,12 @@ class WorkoutViewModel @Inject constructor(
     writeStartDate(workout, anchor)
   }
 
+  fun setFollowsCalendar(workout: WorkoutPlan, followsCalendar: Boolean) {
+    viewModelScope.launch(Dispatchers.IO) {
+      workoutPlanRepo.setWorkoutFollowsCalendar(workout, followsCalendar)
+    }
+  }
+
   // date may be in the future or past - explicit picks aren't limited to "starting today".
   fun setStartDate(workout: WorkoutPlan, date: LocalDate) {
     writeStartDate(workout, date.atStartOfDay(ZoneId.systemDefault()).toInstant())

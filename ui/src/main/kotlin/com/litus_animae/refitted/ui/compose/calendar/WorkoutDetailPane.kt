@@ -186,16 +186,18 @@ fun WorkoutDetailPane(
                     .padding(start = 5.dp, end = 15.dp)
                     .padding(vertical = 5.dp))
               }
-              Text(
-                stringResource(R.string.daily_reminder_menu),
-                Modifier
-                  .fillMaxWidth()
-                  .clickable {
-                    setEditingReminder(true)
-                    setExpanded(false)
-                  }
-                  .padding(start = 5.dp, end = 15.dp)
-                  .padding(vertical = 5.dp))
+              if (wideLayout) {
+                Text(
+                  stringResource(R.string.schedule_menu),
+                  Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                      setEditingReminder(true)
+                      setExpanded(false)
+                    }
+                    .padding(start = 5.dp, end = 15.dp)
+                    .padding(vertical = 5.dp))
+              }
               Text(
                 "Reset workout",
                 Modifier
@@ -219,8 +221,12 @@ fun WorkoutDetailPane(
                     .padding(vertical = 5.dp))
               }
             }
-            if (editingReminder) {
-              TodayReminderDialog(onDismiss = { setEditingReminder(false) })
+            if (editingReminder && wideLayout) {
+              WorkoutScheduleDialog(
+                selectedWorkoutPlan,
+                onSetFollowsCalendar = { workoutModel.setFollowsCalendar(selectedWorkoutPlan, it) },
+                onDismiss = { setEditingReminder(false) }
+              )
             }
             if (alerted) {
               AlertDialog(
@@ -345,30 +351,53 @@ fun WorkoutDetailPane(
         Text("Open the menu to pick a workout")
       }
     } else {
-      WorkoutCalendar(
-        selectedWorkoutPlan,
-        completedDays,
-        contentPadding = contentPadding,
-        wideLayout = wideLayout,
-        editMode = editMode,
-        onExitEdit = { onEditModeChange(false) },
-        onSaveStartDate = { workoutModel.setStartDate(selectedWorkoutPlan, it) },
-        onClearDay = { day -> workoutModel.clearDay(selectedWorkoutPlan, day) },
-        onSetDayRest = { day, isRest -> workoutModel.setDayRest(selectedWorkoutPlan, day, isRest) },
-        onEditDay = { day ->
-          navigateToWorkoutDay(selectedWorkoutPlan, day, true)
-          workoutModel.setLastViewedDay(selectedWorkoutPlan, day)
-        },
-        onExportDay = onExportDay,
-        copyMode = copyMode,
-        onCancelCopy = { onCopyModeChange(false) },
-        onCopyFromDay = onCopyFromDay,
-        deleteMode = deleteMode,
-        onCancelDelete = { onDeleteModeChange(false) },
-        onDeleteDays = { days -> workoutModel.deleteDays(selectedWorkoutPlan, days) }
-      ) {
+      val scheduleSection: (@Composable () -> Unit)? = if (wideLayout || editMode) null else {
+        {
+          WorkoutScheduleSection(
+            selectedWorkoutPlan,
+            onSetFollowsCalendar = { workoutModel.setFollowsCalendar(selectedWorkoutPlan, it) },
+            modifier = Modifier.padding(top = 16.dp)
+          )
+        }
+      }
+      val openDay: (Int) -> Unit = {
         navigateToWorkoutDay(selectedWorkoutPlan, it, false)
         workoutModel.setLastViewedDay(selectedWorkoutPlan, it)
+      }
+      // Edit, copy and delete modes all work on the grid, so a sequence plan shows it while editing.
+      if (!selectedWorkoutPlan.followsCalendar && !editMode) {
+        SequenceDayList(
+          selectedWorkoutPlan,
+          completedDays,
+          contentPadding = contentPadding,
+          footer = scheduleSection,
+          navigateToDay = openDay
+        )
+      } else {
+        WorkoutCalendar(
+          selectedWorkoutPlan,
+          completedDays,
+          contentPadding = contentPadding,
+          wideLayout = wideLayout,
+          editMode = editMode,
+          onExitEdit = { onEditModeChange(false) },
+          onSaveStartDate = { workoutModel.setStartDate(selectedWorkoutPlan, it) },
+          onClearDay = { day -> workoutModel.clearDay(selectedWorkoutPlan, day) },
+          onSetDayRest = { day, isRest -> workoutModel.setDayRest(selectedWorkoutPlan, day, isRest) },
+          onEditDay = { day ->
+            navigateToWorkoutDay(selectedWorkoutPlan, day, true)
+            workoutModel.setLastViewedDay(selectedWorkoutPlan, day)
+          },
+          onExportDay = onExportDay,
+          copyMode = copyMode,
+          onCancelCopy = { onCopyModeChange(false) },
+          onCopyFromDay = onCopyFromDay,
+          deleteMode = deleteMode,
+          onCancelDelete = { onDeleteModeChange(false) },
+          onDeleteDays = { days -> workoutModel.deleteDays(selectedWorkoutPlan, days) },
+          footer = scheduleSection,
+          navigateToDay = openDay
+        )
       }
     }
   }
