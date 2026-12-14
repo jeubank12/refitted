@@ -1,0 +1,231 @@
+package com.litus_animae.refitted.ui.models
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.DocumentsContract
+import com.google.common.truth.Truth.assertThat
+import com.litus_animae.refitted.data.WorkoutPlanRepository
+import com.litus_animae.refitted.data.json.PlanJson
+import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.PlanTemplate
+import com.litus_animae.refitted.data.models.WorkoutPlan
+import com.litus_animae.refitted.ui.models.PlanJsonViewModel.Status
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.OutputStream
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlanJsonViewModelTest {
+  private val dispatcher = StandardTestDispatcher()
+  private val contentResolver = mockk<ContentResolver>()
+  private val repo = mockk<WorkoutPlanRepository>()
+  private val uri = mockk<Uri>()
+  private val subject by lazy { PlanJsonViewModel(contentResolver, repo, mockk(relaxed = true)) }
+
+  private val plan = WorkoutPlan("Mine", totalDays = 2, isCustom = true)
+  private val day = DayTemplate(
+    isRest = false,
+    exercises = listOf(
+      ExerciseTemplate("1", "Legs_Squat", "Sit back", "", 3, 8, 2, 90, false, "", null, null, emptyList())
+    )
+  )
+  private val template = PlanTemplate("Shared Plan", "", listOf(day))
+
+  @BeforeEach
+  fun setUp() {
+    Dispatchers.setMain(dispatcher)
+    mockkStatic(DocumentsContract::class)
+    every { DocumentsContract.deleteDocument(any(), any()) } returns true
+  }
+
+  @AfterEach
+  fun tearDown() {
+    Dispatchers.resetMain()
+    unmockkStatic(DocumentsContract::class)
+  }
+
+  private fun test(block: suspend TestScope.() -> Unit) = runTest(dispatcher) { block() }
+
+  // The work runs on Dispatchers.IO, outside the test dispatcher - wait for it to report back.
+  private suspend fun settled() = subject.status.first { it != Status.InProgress && it != Status.Idle }
+
+  private fun opening(text: String) {
+    every { contentResolver.openInputStream(uri) } returns ByteArrayInputStream(text.toByteArray())
+  }
+
+  @Nested
+  @DisplayName("export")
+  inner class Export {
+    @Test
+    fun `writes the plan's JSON to the chosen file`() = test {
+      val written = ByteArrayOutputStream()
+      every { contentResolver.openOutputStream(uri) } returns written
+      coEvery { repo.exportCustomPlan(plan) } returns template
+
+      subject.exportPlan(plan, uri)
+
+      assertThat(settled()).isEqualTo(Status.Exported("Plan exported."))
+      assertThat(written.toString()).isEqualTo(PlanJson.encode(template))
+    }
+
+    @Test
+    fun `writes a day's JSON to the chosen file`() = test {
+      val written = ByteArrayOutputStream()
+      every { contentResolver.openOutputStream(uri) } returns written
+      coEvery { repo.exportCustomDay(plan, 2) } returns day
+
+      subject.exportDay(plan, 2, uri)
+
+      assertThat(settled()).isEqualTo(Status.Exported("Day 2 exported."))
+      assertThat(written.toString()).isEqualTo(PlanJson.encode(day))
+    }
+
+    @Test
+    fun `deletes the partial file when writing fails`() = test {
+      every { contentResolver.openOutputStream(uri) } returns object : OutputStream() {
+        override fun write(b: Int) = throw IOException("disk full")
+      }
+      coEvery { repo.exportCustomPlan(plan) } returns template
+
+      subject.exportPlan(plan, uri)
+
+      assertThat(settled()).isEqualTo(Status.Notice("Export failed: disk full"))
+      verify { DocumentsContract.deleteDocument(contentResolver, uri) }
+    }
+
+    @Test
+    fun `reports a file that can't be opened`() = test {
+      every { contentResolver.openOutputStream(uri) } returns null
+      coEvery { repo.exportCustomPlan(plan) } returns template
+
+      subject.exportPlan(plan, uri)
+
+      assertThat(settled()).isEqualTo(Status.Notice("Couldn't open the chosen file."))
+    }
+  }
+
+  @Nested
+  @DisplayName("importPlan")
+  inner class ImportPlan {
+    @Test
+    fun `imports under the file's own name when it's free`() = test {
+      opening(PlanJson.encode(template))
+      val imported = WorkoutPlan("Shared Plan", totalDays = 1, isCustom = true)
+      coEvery { repo.importCustomPlan(template, "Shared Plan") } returns Result.success(imported)
+
+      subject.importPlan(uri)
+
+      assertThat(settled()).isEqualTo(Status.PlanImported(imported))
+    }
+
+    @Test
+    fun `asks for another name when the file's name is taken, then imports under it`() = test {
+      opening(PlanJson.encode(template))
+      coEvery { repo.importCustomPlan(template, "Shared Plan") } returns
+        Result.failure(IllegalStateException("A plan named \"Shared Plan\" already exists."))
+      val imported = WorkoutPlan("Shared Plan 2", totalDays = 1, isCustom = true)
+      coEvery { repo.importCustomPlan(template, "Shared Plan 2") } returns Result.success(imported)
+
+      subject.importPlan(uri)
+      assertThat(settled()).isEqualTo(
+        Status.NameNeeded(template, "Shared Plan", "A plan named \"Shared Plan\" already exists.")
+      )
+
+      subject.importPlanAs(" Shared Plan 2 ")
+      assertThat(subject.status.first { it !is Status.NameNeeded && it != Status.InProgress })
+        .isEqualTo(Status.PlanImported(imported))
+    }
+
+    @Test
+    fun `asks for a name without trying when the file has none`() = test {
+      opening(PlanJson.encode(template.copy(name = "")))
+
+      subject.importPlan(uri)
+
+      assertThat(settled()).isEqualTo(Status.NameNeeded(template.copy(name = ""), "", null))
+      coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
+    }
+
+    @Test
+    fun `points a day file at Import day instead`() = test {
+      opening(PlanJson.encode(day))
+
+      subject.importPlan(uri)
+
+      assertThat(settled()).isInstanceOf(Status.Notice::class.java)
+      coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
+      coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+    }
+
+    @Test
+    fun `reports why a file was rejected`() = test {
+      opening("""{"type": "plan", "version": 9}""")
+
+      subject.importPlan(uri)
+
+      assertThat(settled()).isEqualTo(
+        Status.Notice(
+          "That file is from a newer version of Refitted (format 9, this app reads 1). Update the app first."
+        )
+      )
+    }
+
+    @Test
+    fun `refuses a file too large to be a plan without decoding it`() = test {
+      opening("x".repeat(2_000_001))
+
+      subject.importPlan(uri)
+
+      assertThat(settled()).isEqualTo(Status.Notice("That file is too large to be a Refitted plan."))
+    }
+  }
+
+  @Nested
+  @DisplayName("importDay")
+  inner class ImportDay {
+    @Test
+    fun `appends the day and reports the refreshed plan`() = test {
+      opening(PlanJson.encode(day))
+      coEvery { repo.importCustomDay(plan, day) } returns 3
+      val refreshed = plan.copy(totalDays = 3)
+      every { repo.workoutByName("Mine") } returns flowOf(refreshed)
+
+      subject.importDay(plan, uri)
+
+      assertThat(settled()).isEqualTo(Status.DayImported(refreshed, 3))
+    }
+
+    @Test
+    fun `points a plan file at Import a plan instead`() = test {
+      opening(PlanJson.encode(template))
+
+      subject.importDay(plan, uri)
+
+      assertThat(settled()).isInstanceOf(Status.Notice::class.java)
+      coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+    }
+  }
+}

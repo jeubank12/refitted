@@ -1,0 +1,190 @@
+package com.litus_animae.refitted.data.json
+
+import com.google.common.truth.Truth.assertThat
+import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.PlanTemplate
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+
+class PlanJsonTest {
+
+  private fun exercise(step: String, id: String = "Chest_Bench Press") = ExerciseTemplate(
+    step = step,
+    exerciseId = id,
+    description = "Lower the bar to your chest.",
+    note = "Pause at the bottom",
+    sets = 4,
+    reps = 8,
+    repsRange = 2,
+    rest = 120,
+    isToFailure = true,
+    repsUnit = "reps",
+    timeLimit = 30,
+    timeLimitUnit = "seconds",
+    repsSequence = listOf(10, 8, 6, 6)
+  )
+
+  private val plan = PlanTemplate(
+    name = "Push Pull",
+    description = "Four days a week",
+    days = listOf(
+      DayTemplate(isRest = false, exercises = listOf(exercise("1"), exercise("1.a", "Chest_Dips"))),
+      DayTemplate(isRest = true, exercises = emptyList()),
+      DayTemplate(isRest = false, exercises = emptyList()),
+    )
+  )
+
+  @Nested
+  @DisplayName("Round trip")
+  inner class RoundTrip {
+    @Test
+    fun `a plan decodes to what was encoded`() {
+      assertThat(PlanJson.decode(PlanJson.encode(plan))).isEqualTo(PlanJsonResult.Plan(plan))
+    }
+
+    @Test
+    fun `a day decodes to what was encoded`() {
+      val day = plan.days.first()
+      assertThat(PlanJson.decode(PlanJson.encode(day))).isEqualTo(PlanJsonResult.Day(day))
+    }
+
+    @Test
+    fun `encoded files carry their type and version`() {
+      val text = PlanJson.encode(plan.days.first())
+      assertThat(text).contains("\"type\": \"day\"")
+      assertThat(text).contains("\"version\": 1")
+    }
+  }
+
+  @Nested
+  @DisplayName("Hand-written files")
+  inner class HandWritten {
+    @Test
+    fun `omitted fields take a new custom exercise's defaults`() {
+      val result = PlanJson.decode(
+        """{"type": "day", "version": 1, "exercises": [{"exercise": "Legs_Squat"}]}"""
+      )
+
+      assertThat(result).isEqualTo(
+        PlanJsonResult.Day(
+          DayTemplate(
+            isRest = false,
+            exercises = listOf(
+              ExerciseTemplate(
+                step = "1",
+                exerciseId = "Legs_Squat",
+                description = null,
+                note = "",
+                sets = -1,
+                reps = -1,
+                repsRange = 0,
+                rest = 90,
+                isToFailure = false,
+                repsUnit = "",
+                timeLimit = null,
+                timeLimitUnit = null,
+                repsSequence = emptyList()
+              )
+            )
+          )
+        )
+      )
+    }
+
+    @Test
+    fun `exercises without a step follow the numbered ones in file order`() {
+      val result = PlanJson.decode(
+        """
+        {"type": "day", "version": 1, "exercises": [
+          {"exercise": "Legs_Lunge"},
+          {"exercise": "Legs_Squat", "step": "3"},
+          {"exercise": "Legs_Squat Alt", "step": "3.a"},
+          {"exercise": "Legs_Calf Raise"}
+        ]}
+        """
+      ) as PlanJsonResult.Day
+
+      assertThat(result.day.exercises.map { it.step }).containsExactly("4", "3", "3.a", "5").inOrder()
+    }
+
+    @Test
+    fun `unknown keys are ignored`() {
+      val result = PlanJson.decode(
+        """{"type": "plan", "version": 1, "name": "A", "author": "me", "days": [{"rest": true, "color": 1}]}"""
+      )
+
+      assertThat(result).isEqualTo(
+        PlanJsonResult.Plan(PlanTemplate("A", "", listOf(DayTemplate(true, emptyList()))))
+      )
+    }
+  }
+
+  @Nested
+  @DisplayName("Rejected files")
+  inner class Rejected {
+    @Test
+    fun `text that isn't JSON`() {
+      assertThat(PlanJson.decode("not json")).isInstanceOf(PlanJsonResult.Invalid::class.java)
+    }
+
+    @Test
+    fun `JSON that isn't a plan or day`() {
+      assertThat(PlanJson.decode("""{"version": 1, "type": "workout"}"""))
+        .isEqualTo(PlanJsonResult.Invalid("That file isn't a Refitted plan or day."))
+      assertThat(PlanJson.decode("""{"type": "plan", "name": "A"}"""))
+        .isEqualTo(PlanJsonResult.Invalid("That file isn't a Refitted plan or day."))
+    }
+
+    @Test
+    fun `a newer format version`() {
+      assertThat(PlanJson.decode("""{"type": "plan", "version": 2, "whatever": []}"""))
+        .isEqualTo(PlanJsonResult.NewerThanApp(fileVersion = 2, appVersion = 1))
+    }
+
+    @Test
+    fun `an exercise without an id`() {
+      assertThat(PlanJson.decode("""{"type": "day", "version": 1, "exercises": [{"step": "1"}]}"""))
+        .isInstanceOf(PlanJsonResult.Invalid::class.java)
+    }
+
+    @Test
+    fun `an exercise id without a muscle group`() {
+      assertThat(PlanJson.decode("""{"type": "day", "version": 1, "exercises": [{"exercise": "Squat"}]}"""))
+        .isEqualTo(
+          PlanJsonResult.Invalid(
+            "The day, exercise 1: \"Squat\" isn't an exercise id (expected \"MuscleGroup_Name\")."
+          )
+        )
+    }
+
+    @Test
+    fun `a malformed step`() {
+      assertThat(
+        PlanJson.decode("""{"type": "day", "version": 1, "exercises": [{"exercise": "Legs_Squat", "step": "one"}]}""")
+      ).isEqualTo(PlanJsonResult.Invalid("The day, exercise 1: \"one\" isn't a step."))
+    }
+
+    @Test
+    fun `a step used twice in a day`() {
+      val result = PlanJson.decode(
+        """
+        {"type": "plan", "version": 1, "name": "A", "days": [
+          {"exercises": []},
+          {"exercises": [{"exercise": "Legs_Squat", "step": "1"}, {"exercise": "Legs_Lunge", "step": "1"}]}
+        ]}
+        """
+      )
+      assertThat(result).isEqualTo(PlanJsonResult.Invalid("Day 2 has step \"1\" more than once."))
+    }
+
+    @Test
+    fun `a rest day with exercises`() {
+      val result = PlanJson.decode(
+        """{"type": "plan", "version": 1, "name": "A", "days": [{"rest": true, "exercises": [{"exercise": "Legs_Squat"}]}]}"""
+      )
+      assertThat(result).isEqualTo(PlanJsonResult.Invalid("Day 1 is a rest day but lists exercises."))
+    }
+  }
+}

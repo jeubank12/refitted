@@ -9,11 +9,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,6 +73,7 @@ fun WorkoutPlanMenu(
   onRefresh: (() -> Unit)? = null,
   onSelect: (WorkoutPlan) -> Unit,
   onCreateCustom: () -> Unit = {},
+  onImportPlan: () -> Unit = {},
   onRenameRequest: (WorkoutPlan) -> Unit = {},
   backupLaunchers: DatabaseBackupLaunchers? = null,
   // Extra space at the bottom of the scrollable content - e.g. clearance for a floating overlay
@@ -172,28 +175,12 @@ fun WorkoutPlanMenu(
         }
       }
       item {
-        Row(
-          Modifier
-            .fillMaxWidth()
-            .clickable { onCreateCustom() }
-            .padding(
-              start = 10.dp,
-              end = 10.dp,
-              top = if (compact) 10.dp else 15.dp,
-              bottom = if (compact) 10.dp else 15.dp
-            ),
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Icon(Icons.Default.Add, "create your own plan", tint = MaterialTheme.colorScheme.primary)
-          Spacer(Modifier.width(8.dp))
-          // TODO localize
-          Text(
-            "Create your own plan",
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge
-          )
-        }
-        HorizontalDivider()
+        // TODO localize
+        CustomPlanActionRow(Icons.Default.Add, "Create your own plan", compact, onCreateCustom)
+      }
+      item {
+        // TODO localize
+        CustomPlanActionRow(Icons.Default.FileOpen, "Import a plan", compact, onImportPlan)
       }
     }
 
@@ -211,6 +198,31 @@ fun WorkoutPlanMenu(
       item { DataActionRow("Restore data", compact, backupLaunchers.restore) }
     }
   }
+}
+
+@Composable
+private fun CustomPlanActionRow(icon: ImageVector, label: String, compact: Boolean, onClick: () -> Unit) {
+  Row(
+    Modifier
+      .fillMaxWidth()
+      .clickable(onClick = onClick)
+      .padding(
+        start = 10.dp,
+        end = 10.dp,
+        top = if (compact) 10.dp else 15.dp,
+        bottom = if (compact) 10.dp else 15.dp
+      ),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+    Spacer(Modifier.width(8.dp))
+    Text(
+      label,
+      color = MaterialTheme.colorScheme.primary,
+      style = MaterialTheme.typography.labelLarge
+    )
+  }
+  HorizontalDivider()
 }
 
 @Composable

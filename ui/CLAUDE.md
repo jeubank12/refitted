@@ -41,16 +41,22 @@ a line when you add an action.
 
 **Calendar screen** (`compose/calendar/`)
 - *Plan list* (`WorkoutMenu.kt`, `WorkoutPlanListPane.kt`): select a plan; refresh from the server;
-  sign in/out; "+" creates a custom plan; a custom row's pencil opens Rename / Delete plan.
+  sign in/out; "+" creates a custom plan; **Import a plan** creates one from a JSON file (asks for a
+  name when the file's is blank or taken); a custom row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
-  plan** / **Delete plan** (custom only), **Reset workout** (any plan; clears completed days by
-  returning the plan to the unaligned start-date picker - set records are kept).
+  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Reset workout** (any plan;
+  clears completed days by returning the plan to the unaligned start-date picker - set records are
+  kept).
 - *Calendar grid* (`Calendar.kt`): tap a day to open it. While the plan is unaligned, tapping picks
   the start date instead, then Save. Month nav, "hide rest days", legend.
-- *Edit mode* (custom plans): tap a day for Edit day / Clear contents / Make or Remove rest day.
-  The FAB menu has **New day**, **Copy from...** (copy mode: tap the source day), **Delete
-  days...** (delete mode: check several days, then confirm), **Rest day**. Copy and delete are
-  modes of the same grid, driven by `copyMode`/`deleteMode` in `calendar/Main.kt`.
+- *Edit mode* (custom plans): tap a day for Edit day / Clear contents / Make or Remove rest day /
+  Export day. The FAB menu has **New day**, **Copy from...** (copy mode: tap the source day),
+  **Delete days...** (delete mode: check several days, then confirm), **Rest day**, **Import
+  day...** (appends a day from a JSON file). Copy and delete are modes of the same grid, driven by
+  `copyMode`/`deleteMode` in `calendar/Main.kt`.
+- JSON export/import of plans and days goes through `PlanJsonViewModel` and `calendar/PlanJson.kt`
+  (file pickers and status dialogs); the format is `:data`'s `json/PlanJson.kt`. Exports carry
+  structure only - never set records or completions.
 
 **Day screen** (`compose/exercise/`)
 - Pager of the day's exercises: log a set (weight, reps), swap alternates (`AlternateChip`,

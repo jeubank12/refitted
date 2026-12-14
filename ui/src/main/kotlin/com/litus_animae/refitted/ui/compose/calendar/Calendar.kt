@@ -105,6 +105,7 @@ fun WorkoutCalendar(
   onClearDay: (day: Int) -> Unit = {},
   onSetDayRest: (day: Int, isRest: Boolean) -> Unit = { _, _ -> },
   onEditDay: (day: Int) -> Unit = {},
+  onExportDay: (day: Int) -> Unit = {},
   // True while the user is picking a source day for "copy from…" - overrides editMode's own
   // tap-to-edit banner/routing below so the same grid can be reused as the day picker.
   copyMode: Boolean = false,
@@ -331,7 +332,8 @@ fun WorkoutCalendar(
       onDismissRequest = { editingDay = null },
       onEditDay = { onEditDay(day) },
       onClear = { onClearDay(day) },
-      onSetRest = { isRest -> onSetDayRest(day, isRest) }
+      onSetRest = { isRest -> onSetDayRest(day, isRest) },
+      onExport = { onExportDay(day) }
     )
   }
 }
