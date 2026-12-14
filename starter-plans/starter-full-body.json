@@ -1,0 +1,806 @@
+{
+  "type": "plan",
+  "version": 1,
+  "name": "Starter Full Body",
+  "description": "Three full-body days a week, every other day, for 4 weeks. Squat, press and row each have an alternate to switch to when a station is busy. Week 1 is 2 sets to ease in.",
+  "days": [
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Goblet Squat",
+          "step": "1",
+          "description": "Hold a dumbbell at your chest. Sit down between your heels, chest up, then stand.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Quads_Leg Press",
+          "step": "1.a",
+          "description": "Feet shoulder width on the platform. Lower until knees reach about 90 degrees, press without locking out.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Dumbbell Bench Press",
+          "step": "2",
+          "description": "Lie flat, dumbbells over chest. Lower to chest level with elbows at about 45 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2.a",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_One-Arm Dumbbell Row",
+          "step": "3",
+          "description": "Hand and knee on a bench. Pull the dumbbell to your hip, lower with control. Count each arm.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "3.a",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 2,
+          "reps": 30,
+          "rest": 60,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "1",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "2",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "3",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "3.a",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "4",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 2,
+          "reps": 8,
+          "rest": 60,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Goblet Squat",
+          "step": "1",
+          "description": "Hold a dumbbell at your chest. Sit down between your heels, chest up, then stand.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Quads_Leg Press",
+          "step": "1.a",
+          "description": "Feet shoulder width on the platform. Lower until knees reach about 90 degrees, press without locking out.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Dumbbell Bench Press",
+          "step": "2",
+          "description": "Lie flat, dumbbells over chest. Lower to chest level with elbows at about 45 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2.a",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_One-Arm Dumbbell Row",
+          "step": "3",
+          "description": "Hand and knee on a bench. Pull the dumbbell to your hip, lower with control. Count each arm.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "3.a",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 2,
+          "reps": 30,
+          "rest": 60,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "1",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "2",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "3",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "3.a",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "4",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 60,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Goblet Squat",
+          "step": "1",
+          "description": "Hold a dumbbell at your chest. Sit down between your heels, chest up, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Quads_Leg Press",
+          "step": "1.a",
+          "description": "Feet shoulder width on the platform. Lower until knees reach about 90 degrees, press without locking out.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Dumbbell Bench Press",
+          "step": "2",
+          "description": "Lie flat, dumbbells over chest. Lower to chest level with elbows at about 45 degrees, press up.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2.a",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_One-Arm Dumbbell Row",
+          "step": "3",
+          "description": "Hand and knee on a bench. Pull the dumbbell to your hip, lower with control. Count each arm.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "3.a",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 30,
+          "rest": 60,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "1",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "2",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "3",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "3.a",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "4",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 60,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Goblet Squat",
+          "step": "1",
+          "description": "Hold a dumbbell at your chest. Sit down between your heels, chest up, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Quads_Leg Press",
+          "step": "1.a",
+          "description": "Feet shoulder width on the platform. Lower until knees reach about 90 degrees, press without locking out.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Dumbbell Bench Press",
+          "step": "2",
+          "description": "Lie flat, dumbbells over chest. Lower to chest level with elbows at about 45 degrees, press up.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2.a",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_One-Arm Dumbbell Row",
+          "step": "3",
+          "description": "Hand and knee on a bench. Pull the dumbbell to your hip, lower with control. Count each arm.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "3.a",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 30,
+          "rest": 60,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "1",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "2",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "3",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "3.a",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "4",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 60,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Goblet Squat",
+          "step": "1",
+          "description": "Hold a dumbbell at your chest. Sit down between your heels, chest up, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Quads_Leg Press",
+          "step": "1.a",
+          "description": "Feet shoulder width on the platform. Lower until knees reach about 90 degrees, press without locking out.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Dumbbell Bench Press",
+          "step": "2",
+          "description": "Lie flat, dumbbells over chest. Lower to chest level with elbows at about 45 degrees, press up.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2.a",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_One-Arm Dumbbell Row",
+          "step": "3",
+          "description": "Hand and knee on a bench. Pull the dumbbell to your hip, lower with control. Count each arm.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "3.a",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 30,
+          "rest": 60,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "1",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "2",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "3",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "3.a",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "4",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 60,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Goblet Squat",
+          "step": "1",
+          "description": "Hold a dumbbell at your chest. Sit down between your heels, chest up, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Quads_Leg Press",
+          "step": "1.a",
+          "description": "Feet shoulder width on the platform. Lower until knees reach about 90 degrees, press without locking out.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Dumbbell Bench Press",
+          "step": "2",
+          "description": "Lie flat, dumbbells over chest. Lower to chest level with elbows at about 45 degrees, press up.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2.a",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_One-Arm Dumbbell Row",
+          "step": "3",
+          "description": "Hand and knee on a bench. Pull the dumbbell to your hip, lower with control. Count each arm.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "3.a",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 30,
+          "rest": 60,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "1",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "2",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "3",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "3.a",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 90
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "4",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 60,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    }
+  ]
+}

@@ -1,0 +1,602 @@
+{
+  "type": "plan",
+  "version": 1,
+  "name": "Home Bodyweight",
+  "description": "No equipment except a sturdy table or bar for rows. Three days a week for 4 weeks; plank holds grow each week.",
+  "days": [
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Bodyweight Squat",
+          "step": "1",
+          "description": "Feet shoulder width, arms forward. Sit back and down to parallel, stand tall.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60,
+          "note": "Knees down is fine"
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "3",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 20,
+          "rest": 45,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Reverse Lunge",
+          "step": "1",
+          "description": "Step back, drop the back knee toward the floor, push through the front heel to return. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "2",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60
+        },
+        {
+          "exercise": "Shoulder_Pike Push-up",
+          "step": "3",
+          "description": "Hips high in an upside-down V. Lower the top of your head toward the floor, push back up.",
+          "sets": 3,
+          "reps": 5,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Bench Dip",
+          "step": "4",
+          "description": "Hands on a bench behind you. Lower until elbows reach 90 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 45,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Bodyweight Squat",
+          "step": "1",
+          "description": "Feet shoulder width, arms forward. Sit back and down to parallel, stand tall.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60,
+          "note": "Knees down is fine"
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "3",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 20,
+          "rest": 45,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Reverse Lunge",
+          "step": "1",
+          "description": "Step back, drop the back knee toward the floor, push through the front heel to return. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "2",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60
+        },
+        {
+          "exercise": "Shoulder_Pike Push-up",
+          "step": "3",
+          "description": "Hips high in an upside-down V. Lower the top of your head toward the floor, push back up.",
+          "sets": 3,
+          "reps": 5,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Bench Dip",
+          "step": "4",
+          "description": "Hands on a bench behind you. Lower until elbows reach 90 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 45,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Bodyweight Squat",
+          "step": "1",
+          "description": "Feet shoulder width, arms forward. Sit back and down to parallel, stand tall.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60,
+          "note": "Knees down is fine"
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "3",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 30,
+          "rest": 45,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Reverse Lunge",
+          "step": "1",
+          "description": "Step back, drop the back knee toward the floor, push through the front heel to return. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "2",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60
+        },
+        {
+          "exercise": "Shoulder_Pike Push-up",
+          "step": "3",
+          "description": "Hips high in an upside-down V. Lower the top of your head toward the floor, push back up.",
+          "sets": 3,
+          "reps": 5,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Bench Dip",
+          "step": "4",
+          "description": "Hands on a bench behind you. Lower until elbows reach 90 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 45,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Bodyweight Squat",
+          "step": "1",
+          "description": "Feet shoulder width, arms forward. Sit back and down to parallel, stand tall.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60,
+          "note": "Knees down is fine"
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "3",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 40,
+          "rest": 45,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Reverse Lunge",
+          "step": "1",
+          "description": "Step back, drop the back knee toward the floor, push through the front heel to return. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "2",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60
+        },
+        {
+          "exercise": "Shoulder_Pike Push-up",
+          "step": "3",
+          "description": "Hips high in an upside-down V. Lower the top of your head toward the floor, push back up.",
+          "sets": 3,
+          "reps": 5,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Bench Dip",
+          "step": "4",
+          "description": "Hands on a bench behind you. Lower until elbows reach 90 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 45,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Bodyweight Squat",
+          "step": "1",
+          "description": "Feet shoulder width, arms forward. Sit back and down to parallel, stand tall.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60,
+          "note": "Knees down is fine"
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "3",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 40,
+          "rest": 45,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Reverse Lunge",
+          "step": "1",
+          "description": "Step back, drop the back knee toward the floor, push through the front heel to return. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "2",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60
+        },
+        {
+          "exercise": "Shoulder_Pike Push-up",
+          "step": "3",
+          "description": "Hips high in an upside-down V. Lower the top of your head toward the floor, push back up.",
+          "sets": 3,
+          "reps": 5,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Bench Dip",
+          "step": "4",
+          "description": "Hands on a bench behind you. Lower until elbows reach 90 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 45,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Bodyweight Squat",
+          "step": "1",
+          "description": "Feet shoulder width, arms forward. Sit back and down to parallel, stand tall.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Chest_Push-up",
+          "step": "2",
+          "description": "Hands just wider than shoulders, body straight. Chest to the floor, push up. Drop to knees if needed.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60,
+          "note": "Knees down is fine"
+        },
+        {
+          "exercise": "Glutes_Glute Bridge",
+          "step": "3",
+          "description": "Lie on your back, feet flat. Drive hips up, squeeze for a second, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 8,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Plank",
+          "step": "4",
+          "description": "Forearms and toes, body in a straight line. Hold without letting hips sag.",
+          "sets": 3,
+          "reps": 45,
+          "rest": 45,
+          "repsUnit": "seconds"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Reverse Lunge",
+          "step": "1",
+          "description": "Step back, drop the back knee toward the floor, push through the front heel to return. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Lats_Inverted Row",
+          "step": "2",
+          "description": "Under a sturdy table or low bar, body straight. Pull your chest to the edge, lower slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 6,
+          "rest": 60
+        },
+        {
+          "exercise": "Shoulder_Pike Push-up",
+          "step": "3",
+          "description": "Hips high in an upside-down V. Lower the top of your head toward the floor, push back up.",
+          "sets": 3,
+          "reps": 5,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Bench Dip",
+          "step": "4",
+          "description": "Hands on a bench behind you. Lower until elbows reach 90 degrees, press up.",
+          "sets": 2,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Dead Bug",
+          "step": "5",
+          "description": "On your back, arms up, knees over hips. Lower opposite arm and leg, keep your low back down. Count each side.",
+          "sets": 3,
+          "reps": 8,
+          "rest": 45,
+          "note": "Each side"
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    }
+  ]
+}

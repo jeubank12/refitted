@@ -1,0 +1,832 @@
+{
+  "type": "plan",
+  "version": 1,
+  "name": "Upper Lower 4-Day",
+  "description": "Four days a week for 4 weeks: a heavier upper and lower day, then a lighter higher-rep pair. For people comfortable with barbells.",
+  "days": [
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Barbell Bench Press",
+          "step": "1",
+          "description": "Eyes under the bar, shoulder blades pinched. Lower to mid-chest, press up.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "2",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "3",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Barbell Back Squat",
+          "step": "1",
+          "description": "Bar on your upper back, feet shoulder width. Sit down to parallel or below, drive up through mid-foot.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "2",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Incline Dumbbell Press",
+          "step": "1",
+          "description": "Bench at about 30 degrees. Lower dumbbells to upper chest, press up.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "2",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Lateral Raise",
+          "step": "3",
+          "description": "Light dumbbells at your sides. Raise out to shoulder height with a slight bend in the elbows, lower slowly.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 3,
+          "rest": 60
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Split Squat",
+          "step": "1",
+          "description": "Staggered stance, lower the back knee toward the floor, front shin stays vertical-ish. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Hamstrings_Lying Leg Curl",
+          "step": "2",
+          "description": "Pad just above the heels. Curl all the way up, lower slowly.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Barbell Bench Press",
+          "step": "1",
+          "description": "Eyes under the bar, shoulder blades pinched. Lower to mid-chest, press up.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "2",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "3",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Barbell Back Squat",
+          "step": "1",
+          "description": "Bar on your upper back, feet shoulder width. Sit down to parallel or below, drive up through mid-foot.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "2",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Incline Dumbbell Press",
+          "step": "1",
+          "description": "Bench at about 30 degrees. Lower dumbbells to upper chest, press up.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "2",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Lateral Raise",
+          "step": "3",
+          "description": "Light dumbbells at your sides. Raise out to shoulder height with a slight bend in the elbows, lower slowly.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 3,
+          "rest": 60
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Split Squat",
+          "step": "1",
+          "description": "Staggered stance, lower the back knee toward the floor, front shin stays vertical-ish. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Hamstrings_Lying Leg Curl",
+          "step": "2",
+          "description": "Pad just above the heels. Curl all the way up, lower slowly.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Barbell Bench Press",
+          "step": "1",
+          "description": "Eyes under the bar, shoulder blades pinched. Lower to mid-chest, press up.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "2",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "3",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Barbell Back Squat",
+          "step": "1",
+          "description": "Bar on your upper back, feet shoulder width. Sit down to parallel or below, drive up through mid-foot.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "2",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Incline Dumbbell Press",
+          "step": "1",
+          "description": "Bench at about 30 degrees. Lower dumbbells to upper chest, press up.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "2",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Lateral Raise",
+          "step": "3",
+          "description": "Light dumbbells at your sides. Raise out to shoulder height with a slight bend in the elbows, lower slowly.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 3,
+          "rest": 60
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Split Squat",
+          "step": "1",
+          "description": "Staggered stance, lower the back knee toward the floor, front shin stays vertical-ish. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Hamstrings_Lying Leg Curl",
+          "step": "2",
+          "description": "Pad just above the heels. Curl all the way up, lower slowly.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Barbell Bench Press",
+          "step": "1",
+          "description": "Eyes under the bar, shoulder blades pinched. Lower to mid-chest, press up.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Lats_Seated Cable Row",
+          "step": "2",
+          "description": "Chest up, pull the handle to your stomach, squeeze shoulder blades, return slowly.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Shoulder_Dumbbell Overhead Press",
+          "step": "3",
+          "description": "Seated or standing, dumbbells at shoulders. Press overhead, lower to shoulders.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Barbell Back Squat",
+          "step": "1",
+          "description": "Bar on your upper back, feet shoulder width. Sit down to parallel or below, drive up through mid-foot.",
+          "sets": 3,
+          "reps": 6,
+          "repsRange": 2,
+          "rest": 150
+        },
+        {
+          "exercise": "Hamstrings_Romanian Deadlift",
+          "step": "2",
+          "description": "Soft knees, push hips back and slide the weight down your thighs until you feel the hamstrings, then stand.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 120
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Chest_Incline Dumbbell Press",
+          "step": "1",
+          "description": "Bench at about 30 degrees. Lower dumbbells to upper chest, press up.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Lats_Lat Pulldown",
+          "step": "2",
+          "description": "Grip just outside shoulders. Pull the bar to your upper chest, elbows down and back.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Shoulder_Lateral Raise",
+          "step": "3",
+          "description": "Light dumbbells at your sides. Raise out to shoulder height with a slight bend in the elbows, lower slowly.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 3,
+          "rest": 60
+        },
+        {
+          "exercise": "Bicep_Dumbbell Curl",
+          "step": "4",
+          "description": "Elbows at your sides. Curl up without swinging, lower slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Tricep_Cable Pushdown",
+          "step": "5",
+          "description": "Elbows pinned at your sides. Push the bar or rope down to full lockout, return slowly.",
+          "sets": 2,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "exercises": [
+        {
+          "exercise": "Quads_Split Squat",
+          "step": "1",
+          "description": "Staggered stance, lower the back knee toward the floor, front shin stays vertical-ish. Count each leg.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 2,
+          "rest": 90,
+          "note": "Each leg"
+        },
+        {
+          "exercise": "Hamstrings_Lying Leg Curl",
+          "step": "2",
+          "description": "Pad just above the heels. Curl all the way up, lower slowly.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 2,
+          "rest": 60
+        },
+        {
+          "exercise": "Glutes_Hip Thrust",
+          "step": "3",
+          "description": "Upper back on a bench, weight on hips. Drive hips up until level with shoulders, squeeze, lower.",
+          "sets": 3,
+          "reps": 12,
+          "repsRange": 2,
+          "rest": 90
+        },
+        {
+          "exercise": "Calf_Standing Calf Raise",
+          "step": "4",
+          "description": "Balls of feet on a step. Rise as high as you can, pause, lower all the way.",
+          "sets": 3,
+          "reps": 10,
+          "repsRange": 5,
+          "rest": 60
+        },
+        {
+          "exercise": "Core_Hanging Knee Raise",
+          "step": "5",
+          "description": "Hang from a bar. Bring knees toward chest without swinging, lower slowly.",
+          "sets": 3,
+          "reps": 8,
+          "repsRange": 4,
+          "rest": 60
+        }
+      ]
+    },
+    {
+      "rest": true
+    },
+    {
+      "rest": true
+    }
+  ]
+}
