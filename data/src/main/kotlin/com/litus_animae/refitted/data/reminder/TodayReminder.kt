@@ -6,26 +6,34 @@ import java.time.LocalTime
 import java.time.ZonedDateTime
 
 /**
- * A daily nudge, at [time] on each of [days], to do the selected plan's next workout.
+ * A daily nudge at [time] to do the selected plan's workout. [days] only applies to plans that
+ * don't follow the calendar - a calendar plan's own rest days decide which dates are skipped.
  */
 data class TodayReminder(
   val enabled: Boolean = false,
-  val time: LocalTime = LocalTime.of(17, 0),
+  val time: LocalTime = DEFAULT_TIME,
   val days: Set<DayOfWeek> = DayOfWeek.entries.toSet()
 ) {
-  /** The first reminder strictly after [now], in [now]'s zone, or null if none is scheduled. */
+  /**
+   * The first reminder strictly after [now], in [now]'s zone, or null when disabled. Fires every
+   * day: whether a given day gets a notification depends on the plan selected at that moment.
+   */
   fun nextTrigger(now: ZonedDateTime): ZonedDateTime? {
-    if (!enabled || days.isEmpty()) return null
-    return (0L..7L).asSequence()
-      .map { now.toLocalDate().plusDays(it).atTime(time).atZone(now.zone) }
-      .firstOrNull { it.isAfter(now) && it.dayOfWeek in days }
+    if (!enabled) return null
+    val today = now.toLocalDate().atTime(time).atZone(now.zone)
+    return if (today.isAfter(now)) today
+    else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
   }
+
+  fun remindsOn(day: DayOfWeek): Boolean = day in days
 
   fun encode(): String =
     listOf(enabled.toString(), time.toString(), days.sorted().joinToString(",") { it.value.toString() })
       .joinToString(";")
 
   companion object {
+    val DEFAULT_TIME: LocalTime = LocalTime.of(17, 0)
+
     fun decode(stored: String?): TodayReminder {
       val parts = stored?.split(";") ?: return TodayReminder()
       if (parts.size != 3) return TodayReminder()

@@ -5,7 +5,10 @@ import com.litus_animae.refitted.data.models.WorkoutPlan
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 class NextWorkoutDayTest {
@@ -87,6 +90,52 @@ class NextWorkoutDayTest {
     fun `is false while the plan is unaligned`() {
       val unaligned = plan.copy(workoutStartDate = Instant.ofEpochMilli(0))
       assertThat(unaligned.workedOutSince(mapOf(2 to today.plusSeconds(60)), today)).isFalse()
+    }
+  }
+
+  @Nested
+  @DisplayName("todaysWorkoutDay")
+  inner class TodaysWorkoutDay {
+    private val zone = ZoneId.of("UTC")
+    private val reminder = TodayReminder(enabled = true)
+
+    // start is 2026-12-01T06:00Z, so day N falls on 2026-12-N in UTC
+    private fun on(dayOfMonth: Int) = LocalDateTime.of(2026, 12, dayOfMonth, 17, 0).atZone(zone)
+
+    @Test
+    fun `is the day today's date falls on for a calendar plan`() {
+      assertThat(plan.todaysWorkoutDay(emptyMap(), reminder, on(5))).isEqualTo(5)
+    }
+
+    @Test
+    fun `is null on a calendar plan's rest day`() {
+      assertThat(plan.todaysWorkoutDay(emptyMap(), reminder, on(3))).isNull()
+    }
+
+    @Test
+    fun `is null past the end of a calendar plan`() {
+      assertThat(plan.todaysWorkoutDay(emptyMap(), reminder, on(20))).isNull()
+    }
+
+    @Test
+    fun `is the next unfinished day for a sequence plan`() {
+      val sequence = plan.copy(followsCalendar = false)
+      val completed = mapOf(1 to daysAfterStart(1))
+      assertThat(sequence.todaysWorkoutDay(completed, reminder, on(20))).isEqualTo(2)
+    }
+
+    @Test
+    fun `is null for a sequence plan on an unselected weekday`() {
+      val sequence = plan.copy(followsCalendar = false)
+      // 2026-12-20 is a Sunday
+      val weekdays = reminder.copy(days = setOf(DayOfWeek.MONDAY))
+      assertThat(sequence.todaysWorkoutDay(emptyMap(), weekdays, on(20))).isNull()
+    }
+
+    @Test
+    fun `is null once a set was logged today`() {
+      val completed = mapOf(4 to on(5).minusHours(2).toInstant())
+      assertThat(plan.todaysWorkoutDay(completed, reminder, on(5))).isNull()
     }
   }
 }
