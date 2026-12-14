@@ -43,7 +43,9 @@ a line when you add an action.
 - *Plan list* (`WorkoutMenu.kt`, `WorkoutPlanListPane.kt`): select a plan; refresh from the server;
   sign in/out; "+" creates a custom plan; a custom row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
-  plan** / **Delete plan** (custom only), **Reset workout** (any plan; clears completed days by
+  plan** / **Delete plan** (custom only), **Daily reminder** (any plan; `TodayReminderDialog` -
+  time + weekdays for a notification that deep-links to the selected plan's next unfinished day,
+  asks for notification permission on save), **Reset workout** (any plan; clears completed days by
   returning the plan to the unaligned start-date picker - set records are kept).
 - *Calendar grid* (`Calendar.kt`): tap a day to open it. While the plan is unaligned, tapping picks
   the start date instead, then Save. Month nav, "hide rest days", legend.

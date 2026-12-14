@@ -128,6 +128,7 @@ fun WorkoutDetailPane(
           if (selectedWorkoutPlan != null) {
             val (expanded, setExpanded) = rememberSaveable { mutableStateOf(false) }
             val (alerted, setAlerted) = rememberSaveable { mutableStateOf(false) }
+            val (editingReminder, setEditingReminder) = rememberSaveable { mutableStateOf(false) }
             IconButton({ setExpanded(!expanded) }) {
               // TODO localize
               Icon(Icons.Default.MoreVert, "workout menu")
@@ -172,6 +173,16 @@ fun WorkoutDetailPane(
                     .padding(vertical = 5.dp))
               }
               Text(
+                stringResource(R.string.daily_reminder_menu),
+                Modifier
+                  .fillMaxWidth()
+                  .clickable {
+                    setEditingReminder(true)
+                    setExpanded(false)
+                  }
+                  .padding(start = 5.dp, end = 15.dp)
+                  .padding(vertical = 5.dp))
+              Text(
                 "Reset workout",
                 Modifier
                   .fillMaxWidth()
@@ -193,6 +204,9 @@ fun WorkoutDetailPane(
                     .padding(start = 5.dp, end = 15.dp)
                     .padding(vertical = 5.dp))
               }
+            }
+            if (editingReminder) {
+              TodayReminderDialog(onDismiss = { setEditingReminder(false) })
             }
             if (alerted) {
               AlertDialog(
