@@ -44,9 +44,11 @@ a line when you add an action.
   sign in/out; "+" creates a custom plan; **Import a plan** creates one from a JSON file (asks for a
   name when the file's is blank or taken); a custom row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
-  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Reset workout** (any plan;
-  clears completed days by returning the plan to the unaligned start-date picker - set records are
-  kept).
+  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Daily reminder** (any
+  plan; `TodayReminderDialog` - time + weekdays for a notification that deep-links to the selected
+  plan's next unfinished day, asks for notification permission on save), **Reset workout** (any
+  plan; clears completed days by returning the plan to the unaligned start-date picker - set
+  records are kept).
 - *Calendar grid* (`Calendar.kt`): tap a day to open it. While the plan is unaligned, tapping picks
   the start date instead, then Save. Month nav, "hide rest days", legend.
 - *Edit mode* (custom plans): tap a day for Edit day / Clear contents / Make or Remove rest day /

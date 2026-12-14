@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="today_reminder_channel">Workout reminders</string>
+    <string name="today_reminder_title">Day %1$d of %2$s</string>
+    <string name="today_reminder_text_more">%1$s, and %2$d more</string>
+    <string name="today_reminder_text_empty">Tap to open your next workout</string>
+</resources>

@@ -7,6 +7,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navDeepLink
 import com.litus_animae.refitted.ui.compose.calendar.Calendar
 import com.litus_animae.refitted.ui.compose.exercise.Exercise
 import com.litus_animae.refitted.ui.models.ExerciseViewModel
@@ -33,7 +34,10 @@ fun Top() {
     // (Calendar.kt's DayEditDialog), so a plan can't be built up by tapping into a day normally.
     // Add-exercise itself lives entirely inside Exercise() as an overlay, not a separate
     // destination - see exercise/Main.kt.
-    composable("exercise/{workout}/{day}/{editing}") {
+    composable(
+      "exercise/{workout}/{day}/{editing}",
+      deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.EXERCISE_DAY_PATTERN })
+    ) {
       val exerciseModel: ExerciseViewModel = hiltViewModel(it)
       val workoutModel: WorkoutViewModel = hiltViewModel(it)
       val userModel: UserViewModel = hiltViewModel(it)

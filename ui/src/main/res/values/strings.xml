@@ -74,4 +74,13 @@
         <item quantity="one">Complete %1$d Rep</item>
         <item quantity="other">Complete %1$d Reps</item>
     </plurals>
+    <string name="daily_reminder_menu">Daily reminder</string>
+    <string name="daily_reminder_title">Daily reminder</string>
+    <string name="daily_reminder_description">Get a notification that opens your next workout in this plan. It skips days you\'ve already worked out.</string>
+    <string name="daily_reminder_enabled">Remind me</string>
+    <string name="daily_reminder_time">Time</string>
+    <string name="daily_reminder_blocked">Notifications are turned off for Refitted. Turn them on to get reminders.</string>
+    <string name="daily_reminder_open_settings">Open notification settings</string>
+    <string name="daily_reminder_save">Save</string>
+    <string name="daily_reminder_cancel">Cancel</string>
 </resources>

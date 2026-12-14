@@ -21,6 +21,7 @@ Glue/orchestration layer. Android application entry points, Hilt DI configuratio
 - `data/room/ExerciseSetPager.kt` - Custom `PagingSource` for exercises
 - `data/room/WorkoutPlanRemoteMediator.kt` - Network sync coordinator
 - `module/*Module.kt` - Hilt DI bindings
+- `reminder/` - Today reminder: inexact `AlarmManager` alarm (`TodayReminderAlarm`), a receiver that fires it and re-arms it after reboot/update/clock changes, and the notification that deep-links to the selected plan's next day
 
 ## Dependencies
 

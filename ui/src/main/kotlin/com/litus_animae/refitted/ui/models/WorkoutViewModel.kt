@@ -49,7 +49,7 @@ class WorkoutViewModel @Inject constructor(
   private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-  private val selectedPlan = "selectedPlan"
+  private val selectedPlan = SavedStateKeys.SelectedPlan
   private val selectedPlanDays = "selectedPlanDays"
   private val lastDay = "lastDay"
   private val selectedPlanStartDate = "selectedPlanStartDate"
