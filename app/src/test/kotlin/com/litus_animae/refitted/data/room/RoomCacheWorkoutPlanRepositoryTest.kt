@@ -102,6 +102,37 @@ class RoomCacheWorkoutPlanRepositoryTest {
   }
 
   @Nested
+  @DisplayName("setWorkoutFollowsCalendar")
+  inner class SetWorkoutFollowsCalendar {
+    @Test
+    fun `updates only the flag on the stored row`() = runTest {
+      // Given
+      val storedPlan = RoomWorkoutPlan(workout = workoutName, totalDays = 6, restDays = listOf(3))
+      coEvery { workoutPlanDao.getByName(workoutName) } returns storedPlan
+      val partialPlan = WorkoutPlan(workoutName, totalDays = 6)
+
+      // When
+      subject.setWorkoutFollowsCalendar(partialPlan, false)
+
+      // Then
+      coVerify { workoutPlanDao.update(storedPlan.copy(followsCalendar = false)) }
+    }
+
+    @Test
+    fun `falls back to the passed-in plan when it isn't in the DB yet`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns null
+      val plan = WorkoutPlan(workoutName, totalDays = 4)
+
+      // When
+      subject.setWorkoutFollowsCalendar(plan, false)
+
+      // Then
+      coVerify { workoutPlanDao.update(RoomWorkoutPlan.fromDomain(plan.copy(followsCalendar = false))) }
+    }
+  }
+
+  @Nested
   @DisplayName("addDayToCustomPlan")
   inner class AddDayToCustomPlan {
     @Test

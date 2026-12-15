@@ -74,6 +74,12 @@ class RoomCacheWorkoutPlanRepository @Inject constructor(
     private fun startOfToday(): Instant =
         LocalDate.now(ZoneId.systemDefault()).atStartOfDay(ZoneId.systemDefault()).toInstant()
 
+    override suspend fun setWorkoutFollowsCalendar(workoutPlan: WorkoutPlan, followsCalendar: Boolean) {
+        val currentPlan = workoutPlanDao.getByName(workoutPlan.workout)
+            ?: RoomWorkoutPlan.fromDomain(workoutPlan)
+        workoutPlanDao.update(currentPlan.copy(followsCalendar = followsCalendar))
+    }
+
     override suspend fun createCustomPlan(name: String): WorkoutPlan {
         val plan = RoomWorkoutPlan(
             workout = name,

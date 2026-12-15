@@ -37,26 +37,22 @@ class TodayReminderTest {
     }
 
     @Test
-    fun `skips days that are not selected`() {
-      val weekdays = everyDayAtFive.copy(days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY))
-      assertThat(weekdays.nextTrigger(at(14, 18))).isEqualTo(at(16, 17))
-    }
-
-    @Test
-    fun `wraps around to the same weekday next week`() {
+    fun `fires every day regardless of the selected weekdays`() {
       val mondays = everyDayAtFive.copy(days = setOf(DayOfWeek.MONDAY))
-      assertThat(mondays.nextTrigger(at(14, 18))).isEqualTo(at(21, 17))
+      assertThat(mondays.nextTrigger(at(14, 18))).isEqualTo(at(15, 17))
     }
 
     @Test
     fun `is null when disabled`() {
       assertThat(everyDayAtFive.copy(enabled = false).nextTrigger(at(14, 9))).isNull()
     }
+  }
 
-    @Test
-    fun `is null when no days are selected`() {
-      assertThat(everyDayAtFive.copy(days = emptySet()).nextTrigger(at(14, 9))).isNull()
-    }
+  @Test
+  fun `remindsOn checks the selected weekdays`() {
+    val mondays = TodayReminder(days = setOf(DayOfWeek.MONDAY))
+    assertThat(mondays.remindsOn(DayOfWeek.MONDAY)).isTrue()
+    assertThat(mondays.remindsOn(DayOfWeek.TUESDAY)).isFalse()
   }
 
   @Nested

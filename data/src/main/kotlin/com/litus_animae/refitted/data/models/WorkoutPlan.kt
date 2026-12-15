@@ -17,6 +17,9 @@ data class WorkoutPlan(
   val globalAlternate: Int? = null,
   val isCustom: Boolean = false,
   val kind: PlanKind = PlanKind.PROGRAM,
+  // False for plans run as a sequence (e.g. an A/B rotation): the next day is the one after the
+  // last completed, whatever today's date.
+  val followsCalendar: Boolean = true,
   // Stable identity independent of `workout` - a rename changes the display name but must not
   // change which row a UI list item's Compose key resolves to. Defaults to `workout` so every
   // existing call site (network deserialization, previews, tests) is unaffected; only a

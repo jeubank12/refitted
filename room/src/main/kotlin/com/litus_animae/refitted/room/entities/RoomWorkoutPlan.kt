@@ -23,6 +23,7 @@ data class RoomWorkoutPlan(
     val globalAlternate: Int? = null,
     val isCustom: Boolean = false,
     val kind: PlanKind = PlanKind.PROGRAM,
+    val followsCalendar: Boolean = true,
     // Stable identity independent of `workout` - see WorkoutPlan.id. Set once at row creation
     // and never touched by renamePlan's UPDATE, so it survives a rename unchanged.
     val id: String = workout
@@ -41,6 +42,7 @@ data class RoomWorkoutPlan(
         globalAlternate = globalAlternate,
         isCustom = isCustom,
         kind = kind,
+        followsCalendar = followsCalendar,
         id = id
     )
 
@@ -59,6 +61,7 @@ data class RoomWorkoutPlan(
             globalAlternate = workoutPlan.globalAlternate,
             isCustom = workoutPlan.isCustom,
             kind = workoutPlan.kind,
+            followsCalendar = workoutPlan.followsCalendar,
             id = workoutPlan.id
         )
     }

@@ -9,7 +9,7 @@ import com.litus_animae.refitted.room.entities.*
 
 @Database(
   entities = [RoomExercise::class, RoomExerciseSet::class, RoomSetRecord::class, RoomWorkoutPlan::class, RoomSavedState::class, RoomDayCompletion::class],
-  version = 16
+  version = 17
 )
 @TypeConverters(Converters::class)
 abstract class RefittedRoom : RoomDatabase() {
@@ -248,6 +248,15 @@ abstract class RefittedRoom : RoomDatabase() {
             "THEN SUBSTR(`target_set`, 1, INSTR(`target_set`, '.') - 1) " +
             "ELSE `target_set` END AS INTEGER) AS `day` FROM `SetRecord`" +
             ") WHERE `day` > 0 GROUP BY `workout`, `day`"
+        )
+      }
+    }
+
+    val MIGRATION_16_17: Migration = object : Migration(16, 17) {
+      override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+          "ALTER TABLE `workouts` " +
+            "ADD COLUMN `followsCalendar` INTEGER NOT NULL DEFAULT 1"
         )
       }
     }

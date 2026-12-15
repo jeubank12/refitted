@@ -38,7 +38,7 @@ class TodayReminderReceiver : BroadcastReceiver() {
           val now = ZonedDateTime.now()
           val reminder = entryPoint.repository().reminder.first()
           entryPoint.alarm().schedule(reminder, now.plusMinutes(1))
-          if (reminder.enabled) entryPoint.notifier().notifyNextWorkout(now)
+          if (reminder.enabled) entryPoint.notifier().notifyTodaysWorkout(reminder, now)
         } else {
           entryPoint.repository().reschedule()
         }

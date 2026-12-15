@@ -11,8 +11,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.litus_animae.refitted.R
 import com.litus_animae.refitted.RefittedComposeActivity
-import com.litus_animae.refitted.data.reminder.nextWorkoutDay
-import com.litus_animae.refitted.data.reminder.workedOutSince
+import com.litus_animae.refitted.data.reminder.TodayReminder
+import com.litus_animae.refitted.data.reminder.todaysWorkoutDay
 import com.litus_animae.refitted.room.RefittedRoomProvider
 import com.litus_animae.refitted.room.RoomSavedStateRepository
 import com.litus_animae.refitted.ui.compose.DeepLinks
@@ -28,20 +28,16 @@ class TodayReminderNotifier @Inject constructor(
   private val savedState: RoomSavedStateRepository
 ) {
   /**
-   * Posts the selected plan's next day, unless the user already worked out today or there is
-   * nothing left to do.
+   * Posts the selected plan's day for today, if it has one - see [todaysWorkoutDay].
    */
-  suspend fun notifyNextWorkout(now: ZonedDateTime = ZonedDateTime.now()) {
+  suspend fun notifyTodaysWorkout(reminder: TodayReminder, now: ZonedDateTime = ZonedDateTime.now()) {
     if (!canNotify()) return
     val planName = savedState.getState(SavedStateKeys.SelectedPlan).first()?.value ?: return
     val database = roomProvider.refittedRoom
     val plan = database.getWorkoutPlanDao().getByName(planName)?.toDomain() ?: return
     val completed = database.getExerciseDao().getDayCompletions(planName).first()
       .associate { it.day to it.completed }
-
-    val startOfToday = now.toLocalDate().atStartOfDay(now.zone).toInstant()
-    if (plan.workedOutSince(completed, startOfToday)) return
-    val day = plan.nextWorkoutDay(completed) ?: return
+    val day = plan.todaysWorkoutDay(completed, reminder, now) ?: return
 
     val exercises = database.getExerciseDao().loadDayExerciseSets(day.toString(), planName)
       .distinctBy { it.primaryStep }

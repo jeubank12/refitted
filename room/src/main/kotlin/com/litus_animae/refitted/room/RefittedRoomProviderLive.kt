@@ -35,7 +35,8 @@ class RefittedRoomProviderLive @Inject constructor(
         RefittedRoom.MIGRATION_12_13,
         RefittedRoom.MIGRATION_13_14,
         RefittedRoom.MIGRATION_14_15,
-        RefittedRoom.MIGRATION_15_16
+        RefittedRoom.MIGRATION_15_16,
+        RefittedRoom.MIGRATION_16_17
       )
       .build()
   }
