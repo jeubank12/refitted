@@ -5,6 +5,7 @@
         <item>**v1.4.11</item>
         <item>Run a plan by the calendar or as a simple sequence (great for A/B rotations): switch it under Schedule, below the calendar. Turn on the daily reminder there too, and a notification opens today\'s workout. The time starts from when you usually train, and it stays quiet on days you\'ve already trained</item>
         <item>Share your custom plans: export a plan, or a single day, as a JSON file, and import one to make a new plan or add a day. Your records stay on your device</item>
+        <item>Plan workouts anywhere: "Export exercise template" in the plan list saves every exercise you can use. Write your days in it (or hand it to an AI), then import it as a plan</item>
         <item>Delete days from a custom plan: tap "Delete days…" while editing, check off as many as you like, and the rest close up. Completed days move with the days they belong to, and your exercise records stay</item>
         <item>**v1.4.8</item>
         <item>Copying a day is now a mode: tap "Copy from…" then just tap the day you want to copy, right on the calendar</item>

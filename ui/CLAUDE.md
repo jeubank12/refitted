@@ -42,7 +42,9 @@ a line when you add an action.
 **Calendar screen** (`compose/calendar/`)
 - *Plan list* (`WorkoutMenu.kt`, `WorkoutPlanListPane.kt`): select a plan; refresh from the server;
   sign in/out; "+" creates a custom plan; **Import a plan** creates one from a JSON file (asks for a
-  name when the file's is blank or taken); a custom row's pencil opens Rename / Delete plan.
+  name when the file's is blank or taken); **Export exercise template** writes every exercise in the
+  user's server plans as a JSON catalog for writing a plan's days outside the app (then Import a
+  plan); a custom row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
   plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Schedule and reminder**
   (landscape only; opens `WorkoutScheduleDialog`), **Reset workout** (any plan; clears completed

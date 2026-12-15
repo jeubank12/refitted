@@ -4,9 +4,11 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.google.common.truth.Truth.assertThat
+import com.litus_animae.refitted.data.ExerciseRepository
 import com.litus_animae.refitted.data.WorkoutPlanRepository
 import com.litus_animae.refitted.data.json.PlanJson
 import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.ExerciseTemplate
 import com.litus_animae.refitted.data.models.PlanTemplate
 import com.litus_animae.refitted.data.models.WorkoutPlan
@@ -43,7 +45,8 @@ class PlanJsonViewModelTest {
   private val contentResolver = mockk<ContentResolver>()
   private val repo = mockk<WorkoutPlanRepository>()
   private val uri = mockk<Uri>()
-  private val subject by lazy { PlanJsonViewModel(contentResolver, repo, mockk(relaxed = true)) }
+  private val exerciseRepo = mockk<ExerciseRepository>()
+  private val subject by lazy { PlanJsonViewModel(contentResolver, repo, exerciseRepo, mockk(relaxed = true)) }
 
   private val plan = WorkoutPlan("Mine", totalDays = 2, isCustom = true)
   private val day = DayTemplate(
@@ -101,6 +104,32 @@ class PlanJsonViewModelTest {
 
       assertThat(settled()).isEqualTo(Status.Exported("Day 2 exported."))
       assertThat(written.toString()).isEqualTo(PlanJson.encode(day))
+    }
+
+    @Test
+    fun `writes the available exercises as a template`() = test {
+      val written = ByteArrayOutputStream()
+      every { contentResolver.openOutputStream(uri) } returns written
+      val exercises = listOf(Exercise("Gym", "Legs_Squat", "Sit back"))
+      coEvery { exerciseRepo.availableExercises() } returns exercises
+
+      subject.exportTemplate(uri)
+
+      assertThat(settled()).isEqualTo(Status.Exported("Exercise template exported."))
+      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(exercises))
+    }
+
+    @Test
+    fun `refuses an empty template and removes the file`() = test {
+      every { contentResolver.openOutputStream(uri) } returns ByteArrayOutputStream()
+      coEvery { exerciseRepo.availableExercises() } returns emptyList()
+
+      subject.exportTemplate(uri)
+
+      assertThat(settled()).isEqualTo(
+        Status.Notice("Export failed: No exercises are available yet. Go online and refresh the plan list.")
+      )
+      verify { DocumentsContract.deleteDocument(contentResolver, uri) }
     }
 
     @Test

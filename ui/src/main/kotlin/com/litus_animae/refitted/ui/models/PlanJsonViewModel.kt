@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.litus_animae.refitted.data.ExerciseRepository
 import com.litus_animae.refitted.data.WorkoutPlanRepository
 import com.litus_animae.refitted.data.json.PlanJson
 import com.litus_animae.refitted.data.json.PlanJsonResult
@@ -24,12 +25,14 @@ import javax.inject.Inject
 
 /**
  * Exports custom plans and days to JSON files, and imports them back as a new plan or a new day.
- * See [PlanJson] for the file format.
+ * Also exports an exercise template: the exercises available to build from, for writing a plan's
+ * days outside the app. See [PlanJson] for the file format.
  */
 @HiltViewModel
 class PlanJsonViewModel @Inject constructor(
   private val contentResolver: ContentResolver,
   private val workoutPlanRepo: WorkoutPlanRepository,
+  private val exerciseRepo: ExerciseRepository,
   private val log: LogUtil,
 ) : ViewModel() {
   sealed interface Status {
@@ -53,6 +56,12 @@ class PlanJsonViewModel @Inject constructor(
 
   fun exportDay(plan: WorkoutPlan, day: Int, destination: Uri) = export(destination, "Day $day exported.") {
     PlanJson.encode(workoutPlanRepo.exportCustomDay(plan, day))
+  }
+
+  fun exportTemplate(destination: Uri) = export(destination, "Exercise template exported.") {
+    val exercises = exerciseRepo.availableExercises()
+    check(exercises.isNotEmpty()) { "No exercises are available yet. Go online and refresh the plan list." }
+    PlanJson.encodeTemplate(exercises)
   }
 
   fun importPlan(source: Uri) = import(source) { result ->
