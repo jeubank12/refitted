@@ -65,7 +65,9 @@ a line when you add an action.
   `copyMode`/`deleteMode` in `calendar/Main.kt`.
 - JSON export/import of plans and days goes through `PlanJsonViewModel` and `calendar/PlanJson.kt`
   (file pickers and status dialogs); the format is `:data`'s `json/PlanJson.kt`. Exports carry
-  structure only - never set records or completions.
+  structure only - never set records or completions. Imports may only use exercises available in the user's server plans:
+  any other id in the file is matched first, one `MatchExerciseDialog` per unknown id, ranked by
+  `ExerciseMatcher`.
 
 **Day screen** (`compose/exercise/`)
 - Pager of the day's exercises: log a set (weight, reps), swap alternates (`AlternateChip`,

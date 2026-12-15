@@ -101,6 +101,15 @@ fun PlanJsonDialogs(
       onDismissRequest = model::dismiss,
       onImport = model::importPlanAs,
     )
+    is Status.MatchNeeded -> MatchExerciseDialog(
+      unknownId = current.current,
+      position = current.matches.size + 1,
+      count = current.unknown.size,
+      available = current.available,
+      onChoose = model::chooseMatch,
+      onBack = if (current.matches.isEmpty()) null else model::previousMatch,
+      onDismissRequest = model::dismiss,
+    )
     is Status.PlanImported -> LaunchedEffect(current) {
       onPlanImported(current.plan)
       model.dismiss()

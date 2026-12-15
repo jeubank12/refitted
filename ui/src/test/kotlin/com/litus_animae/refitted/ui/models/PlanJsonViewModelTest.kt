@@ -18,6 +18,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
@@ -56,12 +57,15 @@ class PlanJsonViewModelTest {
     )
   )
   private val template = PlanTemplate("Shared Plan", "", listOf(day))
+  private val squat = Exercise("Gym", "Legs_Squat", "Sit back")
+  private val pushUps = Exercise("Gym", "Chest_Push Ups", "Hands under shoulders")
 
   @BeforeEach
   fun setUp() {
     Dispatchers.setMain(dispatcher)
     mockkStatic(DocumentsContract::class)
     every { DocumentsContract.deleteDocument(any(), any()) } returns true
+    coEvery { exerciseRepo.availableExercises() } returns listOf(squat, pushUps)
   }
 
   @AfterEach
@@ -255,6 +259,72 @@ class PlanJsonViewModelTest {
 
       assertThat(settled()).isInstanceOf(Status.Notice::class.java)
       coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+    }
+  }
+
+  @Nested
+  @DisplayName("exercise matching")
+  inner class Matching {
+    private val unknownDay = day.copy(
+      exercises = day.exercises + day.exercises.first().copy(step = "2", exerciseId = "Chest_Push-up", description = null) +
+        day.exercises.first().copy(step = "3", exerciseId = "Legs_Lunge")
+    )
+    private val unknownPlan = template.copy(days = listOf(unknownDay))
+
+    @Test
+    fun `asks for a match for each unknown exercise, in file order`() = test {
+      opening(PlanJson.encode(unknownPlan))
+
+      subject.importPlan(uri)
+
+      val asked = settled() as Status.MatchNeeded
+      assertThat(asked.unknown).containsExactly("Chest_Push-up", "Legs_Lunge").inOrder()
+      assertThat(asked.current).isEqualTo("Chest_Push-up")
+      coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
+    }
+
+    @Test
+    fun `imports with the chosen exercises once every one is matched`() = test {
+      opening(PlanJson.encode(unknownPlan))
+      val imported = WorkoutPlan("Shared Plan", totalDays = 1, isCustom = true)
+      val written = slot<PlanTemplate>()
+      coEvery { repo.importCustomPlan(capture(written), "Shared Plan") } returns Result.success(imported)
+
+      subject.importPlan(uri)
+      settled()
+      subject.chooseMatch(squat)
+      subject.previousMatch()
+      assertThat((subject.status.value as Status.MatchNeeded).current).isEqualTo("Chest_Push-up")
+      subject.chooseMatch(pushUps)
+      subject.chooseMatch(squat)
+
+      assertThat(subject.status.first { it is Status.PlanImported }).isEqualTo(Status.PlanImported(imported))
+      assertThat(written.captured.days.single().exercises.map { it.exerciseId to it.description })
+        .containsExactly(
+          "Legs_Squat" to "Sit back",
+          "Chest_Push Ups" to "Hands under shoulders",
+          "Legs_Squat" to "Sit back",
+        ).inOrder()
+    }
+
+    @Test
+    fun `matches a day file's exercises too`() = test {
+      opening(PlanJson.encode(unknownDay))
+
+      subject.importDay(plan, uri)
+
+      assertThat((settled() as Status.MatchNeeded).pending).isEqualTo(PlanJsonViewModel.PendingImport.Day(plan, unknownDay))
+    }
+
+    @Test
+    fun `refuses to import when no exercises are available to check against`() = test {
+      opening(PlanJson.encode(template))
+      coEvery { exerciseRepo.availableExercises() } returns emptyList()
+
+      subject.importPlan(uri)
+
+      assertThat(settled()).isInstanceOf(Status.Notice::class.java)
+      coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
     }
   }
 }

@@ -18,6 +18,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
+import com.litus_animae.refitted.data.models.ExerciseMatcher
+import com.litus_animae.refitted.data.models.Exercise
+import androidx.compose.runtime.remember
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -105,6 +112,79 @@ fun ImportPlanNameDialog(
       Button(onClick = { onImport(name.trim()) }, enabled = name.isNotBlank()) {
         // TODO localize
         Text("Import")
+      }
+    },
+    dismissButton = { DialogCancelButton(onDismissRequest) }
+  )
+}
+
+/**
+ * Picks an available exercise to stand in for [unknownId], one the imported file names but the
+ * user's plans don't offer. Likely matches come first; [onBack] returns to the previous one.
+ */
+@Composable
+fun MatchExerciseDialog(
+  unknownId: String,
+  position: Int,
+  count: Int,
+  available: List<Exercise>,
+  onChoose: (Exercise) -> Unit,
+  onBack: (() -> Unit)?,
+  onDismissRequest: () -> Unit
+) {
+  var query by rememberSaveable(unknownId) { mutableStateOf("") }
+  val ranked = remember(unknownId, available) { ExerciseMatcher.suggestions(unknownId, available) }
+  val shown = remember(ranked, query) {
+    if (query.isBlank()) ranked else ranked.filter { it.id.contains(query.trim(), ignoreCase = true) }
+  }
+  val unknown = Exercise("", unknownId)
+  AlertDialog(
+    onDismissRequest = onDismissRequest,
+    // TODO localize
+    title = { Text("Match exercise $position of $count") },
+    text = {
+      Column {
+        Text(
+          "\"${unknown.name ?: unknownId}\" (${unknown.muscleGroup ?: "no muscle group"}) isn't one of " +
+            "the available exercises. Pick the one to use instead.",
+          style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(Modifier.height(12.dp))
+        TextField(
+          value = query,
+          onValueChange = { query = it },
+          label = { Text("Search") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(Modifier.height(320.dp)) {
+          items(shown, key = { it.id }) { exercise ->
+            Column(
+              Modifier
+                .fillMaxWidth()
+                .clickable { onChoose(exercise) }
+                .padding(vertical = 10.dp)
+            ) {
+              Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.bodyLarge)
+              Text(
+                listOfNotNull(exercise.muscleGroup, exercise.description?.takeIf(String::isNotBlank))
+                  .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+            HorizontalDivider()
+          }
+        }
+      }
+    },
+    confirmButton = {
+      if (onBack != null) {
+        // TODO localize
+        TextButton(onClick = onBack) { Text("Back") }
       }
     },
     dismissButton = { DialogCancelButton(onDismissRequest) }
