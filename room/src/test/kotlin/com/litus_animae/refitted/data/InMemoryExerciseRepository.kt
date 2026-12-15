@@ -84,4 +84,8 @@ class InMemoryExerciseRepository(
     override suspend fun loadRemoteExercisesByMuscle(workout: String, muscle: String): List<Exercise> {
         TODO("Not yet implemented")
     }
+
+    override suspend fun availableExercises(): List<Exercise> {
+        TODO("Not yet implemented")
+    }
 }
