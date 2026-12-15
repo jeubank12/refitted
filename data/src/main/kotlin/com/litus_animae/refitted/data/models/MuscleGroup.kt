@@ -34,6 +34,9 @@ enum class MuscleGroup(val displayName: String, private val prefixes: List<Strin
 
     fun displayNames(): List<String> = entries.map { it.displayName }
 
+    /** The group a stored exercise-id prefix belongs to, or null for Compound and unknown prefixes. */
+    fun ofPrefix(prefix: String): MuscleGroup? = entries.find { prefix in it.prefixes }
+
     /** Stored exercise-id prefixes to query for [displayName], including the shared Compound bucket. */
     fun prefixesFor(displayName: String): List<String> {
       val group = entries.find { it.displayName == displayName }

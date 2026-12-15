@@ -34,3 +34,24 @@ data class ExerciseTemplate(
   val timeLimitUnit: String?,
   val repsSequence: List<Int>
 )
+
+/** Replaces each exercise id that's a key of [matches] with the matched exercise, taking its description when it has one. */
+fun DayTemplate.withMatchedExercises(matches: Map<String, Exercise>) = copy(
+  exercises = exercises.map { exercise ->
+    matches[exercise.exerciseId]?.let { match ->
+      exercise.copy(
+        exerciseId = match.id,
+        description = match.description?.takeIf(String::isNotBlank) ?: exercise.description
+      )
+    } ?: exercise
+  }
+)
+
+fun PlanTemplate.withMatchedExercises(matches: Map<String, Exercise>) =
+  copy(days = days.map { it.withMatchedExercises(matches) })
+
+val PlanTemplate.exerciseIds: Set<String>
+  get() = days.flatMapTo(LinkedHashSet()) { it.exerciseIds }
+
+val DayTemplate.exerciseIds: Set<String>
+  get() = exercises.mapTo(LinkedHashSet()) { it.exerciseId }
