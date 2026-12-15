@@ -24,4 +24,7 @@ interface ExerciseSetNetworkService {
    * [com.litus_animae.refitted.data.models.Exercise] for the id's muscle-group prefix scheme.
    */
   suspend fun getExercisesByMuscle(workout: String, muscle: String): List<Exercise>
+
+  /** Every exercise belonging to [workout]. */
+  suspend fun getExercises(workout: String): List<Exercise>
 }

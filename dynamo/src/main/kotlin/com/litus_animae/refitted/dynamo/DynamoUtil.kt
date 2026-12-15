@@ -23,4 +23,12 @@ internal object DynamoUtil {
       .withConsistentRead(false)
     return this.query(clazz, queryExpression)
   }
+
+  fun <T> DynamoDBMapper.queryReverseIndex(clazz: Class<T>, hashValue: T): Iterable<T> {
+    val queryExpression = DynamoDBQueryExpression<T>()
+      .withHashKeyValues(hashValue)
+      .withIndexName("Reverse-index")
+      .withConsistentRead(false)
+    return this.query(clazz, queryExpression)
+  }
 }

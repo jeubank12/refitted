@@ -14,6 +14,8 @@ import com.litus_animae.refitted.room.entities.RoomSetRecord
 import com.litus_animae.refitted.room.RefittedRoom
 import com.litus_animae.refitted.room.RefittedRoomProvider
 import com.litus_animae.refitted.room.ExerciseDao
+import com.litus_animae.refitted.room.WorkoutPlanDao
+import com.litus_animae.refitted.room.entities.RoomWorkoutPlan
 import com.litus_animae.refitted.util.LogUtil
 import com.litus_animae.refitted.util.TestLogUtil
 import io.mockk.CapturingSlot
@@ -413,6 +415,53 @@ class RoomCacheExerciseRepositoryTest {
 
       // Then
       coVerify { exerciseDao.deleteSetRecord("Chest_Bench Press", completed) }
+    }
+  }
+
+  @Nested
+  @DisplayName("availableExercises")
+  inner class AvailableExercises {
+    private val workoutPlanDao: WorkoutPlanDao = mockk()
+
+    private fun givenServerPlans(vararg names: String) {
+      every { roomDatabase.getWorkoutPlanDao() } returns workoutPlanDao
+      every { workoutPlanDao.getServerPlans() } returns flowOf(names.map { RoomWorkoutPlan(workout = it) })
+      coEvery { exerciseDao.storeExercises(any()) } returns Unit
+    }
+
+    @Test
+    fun `merges every server plan's exercises once per id, keeping a description`() = runTest {
+      // Given
+      givenServerPlans("Gym", "Program")
+      coEvery { networkService.getExercises("Gym") } returns listOf(
+        Exercise("Gym", "Legs_Squat", null),
+        Exercise("Gym", "Chest_Dips", "Lean forward."),
+      )
+      coEvery { networkService.getExercises("Program") } returns listOf(
+        Exercise("Program", "Legs_Squat", "Sit back."),
+      )
+
+      // When
+      val result = subject.availableExercises()
+
+      // Then
+      assertThat(result.map { it.id to it.description })
+        .containsExactly("Chest_Dips" to "Lean forward.", "Legs_Squat" to "Sit back.").inOrder()
+      coVerify { exerciseDao.storeExercises(match { it.size == 2 }) }
+    }
+
+    @Test
+    fun `falls back to cached exercises for a plan the network can't reach`() = runTest {
+      // Given
+      givenServerPlans("Gym")
+      coEvery { networkService.getExercises("Gym") } throws RuntimeException("offline")
+      coEvery { exerciseDao.loadWorkoutExercises("Gym") } returns listOf(RoomExercise("Gym", "Core_Plank"))
+
+      // When
+      val result = subject.availableExercises()
+
+      // Then
+      assertThat(result.map { it.id }).containsExactly("Core_Plank")
     }
   }
 

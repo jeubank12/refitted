@@ -26,7 +26,10 @@ import com.litus_animae.refitted.util.LogUtil
 import com.litus_animae.refitted.util.progressiveZipWithPrevious
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -408,6 +411,30 @@ class RoomCacheExerciseRepository @Inject constructor(
       refittedRoom.getExerciseDao().storeExercises(exercises.map { RoomExercise.fromDomain(it) })
       exercises
     }
+  }
+
+  override suspend fun availableExercises(): List<Exercise> = withContext(Dispatchers.IO) {
+    val exerciseDao = refittedRoom.getExerciseDao()
+    val workouts = refittedRoom.getWorkoutPlanDao().getServerPlans().first().map { it.workout }
+    val exercises = coroutineScope {
+      workouts.map { workout ->
+        async {
+          try {
+            networkService.getExercises(workout).also { remote ->
+              exerciseDao.storeExercises(remote.map { RoomExercise.fromDomain(it) })
+            }
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            log.w(TAG, "using cached exercises for $workout", e)
+            exerciseDao.loadWorkoutExercises(workout).map { it.toDomain() }
+          }
+        }
+      }.awaitAll().flatten()
+    }
+    exercises.groupBy { it.id }
+      .map { (_, copies) -> copies.firstOrNull { !it.description.isNullOrBlank() } ?: copies.first() }
+      .sortedBy { it.id }
   }
 
   fun getRecordsForLoadedExercises(

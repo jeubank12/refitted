@@ -96,4 +96,11 @@ interface ExerciseRepository {
    * for browsing in the add-exercise picker.
    */
   suspend fun loadRemoteExercisesByMuscle(workout: String, muscle: String): List<Exercise>
+
+  /**
+   * Every exercise in the server plans the user can access, once per id - the exercises a custom
+   * plan may be built from. Fetched from the network (and cached); a plan that can't be reached
+   * falls back to its locally cached exercises.
+   */
+  suspend fun availableExercises(): List<Exercise>
 }

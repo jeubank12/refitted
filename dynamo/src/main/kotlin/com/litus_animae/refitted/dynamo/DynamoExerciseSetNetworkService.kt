@@ -83,7 +83,19 @@ class DynamoExerciseSetNetworkService @Inject constructor(
     }
   }
 
+  override suspend fun getExercises(workout: String): List<Exercise> {
+    return withContext(Dispatchers.IO) {
+      val db = dynamo.getDb()
+      log.i(TAG, "Querying every exercise in workout $workout")
+      // The workout's other rows (its plan row, its sets) share the index key but have no "_" id.
+      db.queryReverseIndex(DynamoExercise::class.java, DynamoExercise(workout = workout))
+        .filter { exerciseIdRegex.matches(it.id) }
+        .map { it.toDomain() }
+    }
+  }
+
   companion object {
+    private val exerciseIdRegex = "^[^_]+_.+$".toRegex()
     private const val TAG = "DynamoExerciseSetNetworkService"
   }
 }
