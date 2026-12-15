@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
@@ -74,6 +75,7 @@ fun WorkoutPlanMenu(
   onSelect: (WorkoutPlan) -> Unit,
   onCreateCustom: () -> Unit = {},
   onImportPlan: () -> Unit = {},
+  onExportTemplate: () -> Unit = {},
   onRenameRequest: (WorkoutPlan) -> Unit = {},
   backupLaunchers: DatabaseBackupLaunchers? = null,
   // Extra space at the bottom of the scrollable content - e.g. clearance for a floating overlay
@@ -181,6 +183,10 @@ fun WorkoutPlanMenu(
       item {
         // TODO localize
         CustomPlanActionRow(Icons.Default.FileOpen, "Import a plan", compact, onImportPlan)
+      }
+      item {
+        // TODO localize
+        CustomPlanActionRow(Icons.Default.FileDownload, "Export exercise template", compact, onExportTemplate)
       }
     }
 

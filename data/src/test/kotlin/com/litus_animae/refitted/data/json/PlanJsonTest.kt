@@ -2,6 +2,7 @@ package com.litus_animae.refitted.data.json
 
 import com.google.common.truth.Truth.assertThat
 import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.ExerciseTemplate
 import com.litus_animae.refitted.data.models.PlanTemplate
 import org.junit.jupiter.api.DisplayName
@@ -35,6 +36,49 @@ class PlanJsonTest {
       DayTemplate(isRest = false, exercises = emptyList()),
     )
   )
+
+  @Nested
+  @DisplayName("Exercise template")
+  inner class Template {
+    private val exercises = listOf(
+      Exercise("Plan A", "Chest_Bench Press", "Lower the bar to your chest."),
+      Exercise("Plan B", "Chest_Bench Press", "Another plan's wording"),
+      Exercise("Plan B", "Legs_Squat", null),
+    )
+
+    @Test
+    fun `lists each exercise once, with no days yet`() {
+      val text = PlanJson.encodeTemplate(exercises)
+      assertThat(text).contains("\"instructions\"")
+      assertThat(text).contains("\"Chest_Bench Press\"")
+      assertThat(text).contains("\"Legs_Squat\"")
+      assertThat(text).doesNotContain("Another plan's wording")
+      assertThat(text).doesNotContain("\"days\"")
+    }
+
+    @Test
+    fun `an untouched template asks for days`() {
+      assertThat(PlanJson.decode(PlanJson.encodeTemplate(exercises)))
+        .isEqualTo(PlanJsonResult.Invalid("That template has no days yet. Add days, then import it."))
+    }
+
+    @Test
+    fun `days take a missing description from the catalog`() {
+      val result = PlanJson.decode(
+        """
+        {"type": "plan", "version": 1, "name": "A",
+          "exercises": [{"exercise": "Legs_Squat", "description": "Sit back."}, {"exercise": "Chest_Dips"}],
+          "days": [{"exercises": [
+            {"exercise": "Legs_Squat", "sets": 3},
+            {"exercise": "Chest_Dips", "description": "Lean forward."},
+            {"exercise": "Core_Plank"}
+          ]}]}
+        """
+      ) as PlanJsonResult.Plan
+      assertThat(result.plan.days.single().exercises.map { it.description })
+        .containsExactly("Sit back.", "Lean forward.", null).inOrder()
+    }
+  }
 
   @Nested
   @DisplayName("Round trip")

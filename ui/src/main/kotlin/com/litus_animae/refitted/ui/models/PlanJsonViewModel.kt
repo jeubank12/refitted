@@ -5,10 +5,15 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.litus_animae.refitted.data.ExerciseRepository
 import com.litus_animae.refitted.data.WorkoutPlanRepository
 import com.litus_animae.refitted.data.json.PlanJson
 import com.litus_animae.refitted.data.json.PlanJsonResult
+import com.litus_animae.refitted.data.models.DayTemplate
+import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.PlanTemplate
+import com.litus_animae.refitted.data.models.exerciseIds
+import com.litus_animae.refitted.data.models.withMatchedExercises
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.util.LogUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,12 +29,17 @@ import javax.inject.Inject
 
 /**
  * Exports custom plans and days to JSON files, and imports them back as a new plan or a new day.
- * See [PlanJson] for the file format.
+ * Also exports an exercise template: the exercises available to build from, for writing a plan's
+ * days outside the app. See [PlanJson] for the file format.
+ *
+ * An import may only use exercises available in the user's server plans, so any other id in the
+ * file is matched to one of them ([Status.MatchNeeded]) before anything is written.
  */
 @HiltViewModel
 class PlanJsonViewModel @Inject constructor(
   private val contentResolver: ContentResolver,
   private val workoutPlanRepo: WorkoutPlanRepository,
+  private val exerciseRepo: ExerciseRepository,
   private val log: LogUtil,
 ) : ViewModel() {
   sealed interface Status {
@@ -40,8 +50,25 @@ class PlanJsonViewModel @Inject constructor(
 
     /** The file's plan name is blank or taken - [error] says which, when it's not the first ask. */
     data class NameNeeded(val template: PlanTemplate, val suggestedName: String, val error: String?) : Status
+    /**
+     * The file uses exercise ids that aren't [available]. The user picks a match for each of
+     * [unknown] in order; [matches] holds those picked so far, so [current] is the one being asked.
+     */
+    data class MatchNeeded(
+      val pending: PendingImport,
+      val unknown: List<String>,
+      val available: List<Exercise>,
+      val matches: Map<String, Exercise>,
+    ) : Status {
+      val current: String get() = unknown[matches.size]
+    }
     data class PlanImported(val plan: WorkoutPlan) : Status
     data class DayImported(val plan: WorkoutPlan, val day: Int) : Status
+  }
+
+  sealed interface PendingImport {
+    data class Plan(val template: PlanTemplate) : PendingImport
+    data class Day(val plan: WorkoutPlan, val day: DayTemplate) : PendingImport
   }
 
   private val _status = MutableStateFlow<Status>(Status.Idle)
@@ -55,9 +82,15 @@ class PlanJsonViewModel @Inject constructor(
     PlanJson.encode(workoutPlanRepo.exportCustomDay(plan, day))
   }
 
+  fun exportTemplate(destination: Uri) = export(destination, "Exercise template exported.") {
+    val exercises = exerciseRepo.availableExercises()
+    check(exercises.isNotEmpty()) { "No exercises are available yet. Go online and refresh the plan list." }
+    PlanJson.encodeTemplate(exercises)
+  }
+
   fun importPlan(source: Uri) = import(source) { result ->
     when (result) {
-      is PlanJsonResult.Plan -> importPlanNamed(result.plan, result.plan.name)
+      is PlanJsonResult.Plan -> checkExercises(PendingImport.Plan(result.plan))
       is PlanJsonResult.Day -> Status.Notice(
         "That file is a single day. To add it to a plan, open the plan's Edit mode and use Import day."
       )
@@ -67,10 +100,7 @@ class PlanJsonViewModel @Inject constructor(
 
   fun importDay(plan: WorkoutPlan, source: Uri) = import(source) { result ->
     when (result) {
-      is PlanJsonResult.Day -> {
-        val day = workoutPlanRepo.importCustomDay(plan, result.day)
-        Status.DayImported(workoutPlanRepo.workoutByName(plan.workout).first() ?: plan, day)
-      }
+      is PlanJsonResult.Day -> checkExercises(PendingImport.Day(plan, result.day))
       is PlanJsonResult.Plan -> Status.Notice(
         "That file is a whole plan. Import it from the plan list with Import a plan."
       )
@@ -86,8 +116,65 @@ class PlanJsonViewModel @Inject constructor(
     }
   }
 
+  fun chooseMatch(exercise: Exercise) {
+    val pending = _status.value as? Status.MatchNeeded ?: return
+    val matches = pending.matches + (pending.current to exercise)
+    if (matches.size < pending.unknown.size) {
+      _status.value = pending.copy(matches = matches)
+      return
+    }
+    _status.value = Status.InProgress
+    viewModelScope.launch {
+      _status.value = withContext(Dispatchers.IO) {
+        try {
+          applyImport(pending.pending, matches)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          log.e(TAG, "Import failed", e)
+          Status.Notice("Import failed: ${e.message}")
+        }
+      }
+    }
+  }
+
+  fun previousMatch() {
+    val pending = _status.value as? Status.MatchNeeded ?: return
+    if (pending.matches.isEmpty()) return
+    _status.value = pending.copy(matches = pending.matches - pending.unknown[pending.matches.size - 1])
+  }
+
   fun dismiss() {
     _status.value = Status.Idle
+  }
+
+  private suspend fun checkExercises(pending: PendingImport): Status {
+    val ids = when (pending) {
+      is PendingImport.Plan -> pending.template.exerciseIds
+      is PendingImport.Day -> pending.day.exerciseIds
+    }
+    if (ids.isEmpty()) return applyImport(pending, emptyMap())
+    val available = exerciseRepo.availableExercises()
+    if (available.isEmpty()) {
+      return Status.Notice(
+        "Couldn't check the file's exercises against the ones available. Go online and refresh the plan list, then import again."
+      )
+    }
+    val availableIds = available.mapTo(HashSet()) { it.id }
+    val unknown = ids.filterNot { it in availableIds }
+    if (unknown.isEmpty()) return applyImport(pending, emptyMap())
+    return Status.MatchNeeded(pending, unknown, available, matches = emptyMap())
+  }
+
+  private suspend fun applyImport(pending: PendingImport, matches: Map<String, Exercise>): Status = when (pending) {
+    is PendingImport.Plan -> {
+      val template = pending.template.withMatchedExercises(matches)
+      importPlanNamed(template, template.name)
+    }
+    is PendingImport.Day -> {
+      val day = workoutPlanRepo.importCustomDay(pending.plan, pending.day.withMatchedExercises(matches))
+      Status.DayImported(workoutPlanRepo.workoutByName(pending.plan.workout).first() ?: pending.plan, day)
+    }
   }
 
   private suspend fun importPlanNamed(template: PlanTemplate, name: String): Status {

@@ -219,6 +219,7 @@ fun Calendar(
               showCreateCustomDialog = true
             },
             onImportPlan = planJsonLaunchers.importPlan,
+            onExportTemplate = planJsonLaunchers.exportTemplate,
             onRenameRequest = {
               renameTarget = it.workout
               renameError = null

@@ -84,6 +84,7 @@ fun WorkoutPlanListPane(
   onSelect: (WorkoutPlan) -> Unit,
   onCreateCustom: () -> Unit,
   onImportPlan: () -> Unit,
+  onExportTemplate: () -> Unit,
   onRenameRequest: (WorkoutPlan) -> Unit,
   /** Whether a display cutout's actual bounds overlap this pane - see calendar/Main.kt, which
    * measures both panes' real bounds against `rememberDisplayCutoutBoundingRects()` rather than
@@ -213,6 +214,7 @@ fun WorkoutPlanListPane(
         onSelect = onSelect,
         onCreateCustom = onCreateCustom,
         onImportPlan = onImportPlan,
+        onExportTemplate = onExportTemplate,
         onRenameRequest = onRenameRequest,
         backupLaunchers = backupLaunchers,
         // So the last row can scroll clear of the floating sign-in button below.

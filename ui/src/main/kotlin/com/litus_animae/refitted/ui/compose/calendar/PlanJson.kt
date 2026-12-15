@@ -24,6 +24,7 @@ class PlanJsonLaunchers(
   val exportDay: (day: Int) -> Unit,
   val importPlan: () -> Unit,
   val importDay: () -> Unit,
+  val exportTemplate: () -> Unit,
 )
 
 // Pickers often type a .json file by its source (a download, a chat attachment) rather than its
@@ -46,13 +47,16 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
     exportingDay = null
     currentPlan?.let { if (uri != null && day != null) model.exportDay(it, day, uri) }
   }
+  val createTemplate = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json")
+  ) { uri -> uri?.let(model::exportTemplate) }
   val openPlan = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     uri?.let(model::importPlan)
   }
   val openDay = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     currentPlan?.let { if (uri != null) model.importDay(it, uri) }
   }
-  return remember(createPlan, createDay, openPlan, openDay) {
+  return remember(createPlan, createDay, createTemplate, openPlan, openDay) {
     PlanJsonLaunchers(
       exportPlan = { currentPlan?.let { createPlan.launch(fileName(it.workout)) } },
       exportDay = { day ->
@@ -63,6 +67,7 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
       },
       importPlan = { openPlan.launch(importTypes) },
       importDay = { openDay.launch(importTypes) },
+      exportTemplate = { createTemplate.launch(fileName("Refitted exercise template")) },
     )
   }
 }
@@ -95,6 +100,15 @@ fun PlanJsonDialogs(
       errorMessage = current.error,
       onDismissRequest = model::dismiss,
       onImport = model::importPlanAs,
+    )
+    is Status.MatchNeeded -> MatchExerciseDialog(
+      unknownId = current.current,
+      position = current.matches.size + 1,
+      count = current.unknown.size,
+      available = current.available,
+      onChoose = model::chooseMatch,
+      onBack = if (current.matches.isEmpty()) null else model::previousMatch,
+      onDismissRequest = model::dismiss,
     )
     is Status.PlanImported -> LaunchedEffect(current) {
       onPlanImported(current.plan)
