@@ -363,6 +363,77 @@ class RoomCacheExerciseRepositoryTest {
   }
 
   @Nested
+  @DisplayName("muscle group")
+  inner class MuscleGroupTraining {
+    @BeforeEach
+    fun stubRecords() {
+      every { exerciseDao.getSetRecords(any(), any(), any()) } returns flowOf(emptyList())
+      every { exerciseDao.getLatestSetRecord(any()) } returns flowOf(null)
+    }
+
+    @Test
+    fun `an exercise sees when the rest of its muscle group was trained`() = runTest {
+      // Given
+      val runTime = Instant.now()
+      val trained = listOf(runTime.minus(3, ChronoUnit.DAYS))
+      every { exerciseDao.getExercisesByMusclePrefix("Chest_") } returns flowOf(
+        listOf(RoomExercise(workoutName, "Chest_Bench Press"), RoomExercise(workoutName, "Chest_Dumbbell Press"))
+      )
+      every { exerciseDao.getRecentCompletions(listOf("Dumbbell Press"), 400) } returns flowOf(trained)
+
+      // When
+      val result = subject.buildExerciseRecord(simpleExerciseSet, runTime)
+
+      // Then
+      result.muscleGroupTrainedAt.test {
+        assertThat(awaitItem()).isEqualTo(trained)
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+    @Test
+    fun `every prefix of a muscle group counts`() = runTest {
+      // Given
+      val runTime = Instant.now()
+      val pulldown = simpleExerciseSet.copy(name = "Back_Lat Pulldown")
+      every { exerciseDao.getExercisesByMusclePrefix("Lats_") } returns flowOf(
+        listOf(RoomExercise(workoutName, "Lats_Pull Up"))
+      )
+      every { exerciseDao.getExercisesByMusclePrefix("Back_") } returns flowOf(
+        listOf(RoomExercise(workoutName, "Back_Lat Pulldown"), RoomExercise(workoutName, "Back_Seated Row"))
+      )
+      every { exerciseDao.getRecentCompletions(listOf("Pull Up", "Seated Row"), 400) } returns flowOf(emptyList())
+
+      // When
+      val result = subject.buildExerciseRecord(pulldown, runTime)
+
+      // Then
+      result.muscleGroupTrainedAt.test {
+        assertThat(awaitItem()).isEmpty()
+        cancelAndIgnoreRemainingEvents()
+      }
+      verify { exerciseDao.getRecentCompletions(listOf("Pull Up", "Seated Row"), 400) }
+    }
+
+    @Test
+    fun `a compound exercise has no muscle group to count`() = runTest {
+      // Given
+      val runTime = Instant.now()
+      val burpee = simpleExerciseSet.copy(name = "Compound_Burpee")
+
+      // When
+      val result = subject.buildExerciseRecord(burpee, runTime)
+
+      // Then
+      result.muscleGroupTrainedAt.test {
+        assertThat(awaitItem()).isEmpty()
+        awaitComplete()
+      }
+      verify(exactly = 0) { exerciseDao.getExercisesByMusclePrefix(any()) }
+    }
+  }
+
+  @Nested
   @DisplayName("addRecord")
   inner class AddRecord {
     @Test

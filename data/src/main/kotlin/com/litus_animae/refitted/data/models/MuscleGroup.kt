@@ -11,7 +11,7 @@ package com.litus_animae.refitted.data.models
  * started using it (back-extension machines) - it's kept distinct from LATS's "Back" prefix so
  * erector work doesn't file under lats.
  */
-enum class MuscleGroup(val displayName: String, private val prefixes: List<String>) {
+enum class MuscleGroup(val displayName: String, val prefixes: List<String>) {
   CHEST("Chest", listOf("Chest")),
   SHOULDERS("Shoulders", listOf("Shoulder", "External Rotator")),
   BICEPS("Biceps", listOf("Bicep", "Biceps")),

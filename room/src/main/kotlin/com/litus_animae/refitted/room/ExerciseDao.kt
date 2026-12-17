@@ -150,6 +150,10 @@ interface ExerciseDao {
   @Query("select * from setrecord where exercise = :targetExercise order by completed desc limit :limit")
   fun getRecentSetRecords(targetExercise: String, limit: Int): Flow<List<RoomSetRecord>>
 
+  /** Newest [limit] completion times across [exercises], descending. */
+  @Query("select completed from setrecord where exercise in (:exercises) order by completed desc limit :limit")
+  fun getRecentCompletions(exercises: List<String>, limit: Int): Flow<List<Instant>>
+
   // IGNORE, not the default ABORT: a watch-buffer replay resends an already-persisted completion
   // verbatim (same primary key, [exercise, completed]) and must be a silent no-op, not a crash.
   @Insert(onConflict = OnConflictStrategy.IGNORE)
