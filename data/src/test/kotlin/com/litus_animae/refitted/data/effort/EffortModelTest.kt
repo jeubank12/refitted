@@ -976,6 +976,54 @@ class EffortModelTest {
   }
 
   @Nested
+  @DisplayName("training the same muscle group")
+  inner class MuscleGroupTraining {
+    private val utc = ZoneId.of("UTC")
+
+    private val block = (0..5).flatMap { s ->
+      (0 until 3).map { EffortSet(day(s * 7L).plusSeconds(it * 180L), 100.0, 8) }
+    }
+
+    private fun comebackDay(dayOffset: Long) =
+      (0 until 3).map { EffortSet(day(dayOffset).plusSeconds(it * 180L), 100.0, 8) }
+
+    private fun firstExpectation(series: EffortSeries, sessionIndex: Int = 6) =
+      series.sets.first { it.sessionIndex == sessionIndex }.expectation!!
+
+    @Test
+    fun `training another exercise for the same muscles through the gap is not time off`() {
+      val sameGroup = (38L..77L step 3).map { day(it) }
+
+      val switchedBack = EffortModel.scoreWithBootstrap(block + comebackDay(81), utc, groupTrainedAt = sameGroup)
+      val straightOn = EffortModel.scoreWithBootstrap(block + comebackDay(42), utc)
+      val laidOff = EffortModel.scoreWithBootstrap(block + comebackDay(81), utc)
+
+      assertThat(firstExpectation(switchedBack)).isWithin(1e-6).of(firstExpectation(straightOn))
+      assertThat(firstExpectation(laidOff)).isLessThan(firstExpectation(switchedBack))
+    }
+
+    @Test
+    fun `group work from before the last session does not shorten the layoff`() {
+      val stale = listOf(day(1), day(20))
+
+      val withStale = EffortModel.scoreWithBootstrap(block + comebackDay(81), utc, groupTrainedAt = stale)
+      val without = EffortModel.scoreWithBootstrap(block + comebackDay(81), utc)
+
+      assertThat(firstExpectation(withStale)).isWithin(1e-9).of(firstExpectation(without))
+    }
+
+    @Test
+    fun `group work never adds sessions of its own`() {
+      val sameGroup = (38L..77L step 3).map { day(it) }
+
+      val series = EffortModel.scoreWithBootstrap(block + comebackDay(81), utc, groupTrainedAt = sameGroup)
+
+      assertThat(series.sets).hasSize(block.size + 3)
+      assertThat(series.sets.map { it.sessionIndex }.distinct()).hasSize(7)
+    }
+  }
+
+  @Nested
   @DisplayName("degenerate input")
   inner class Degenerate {
     @Test
