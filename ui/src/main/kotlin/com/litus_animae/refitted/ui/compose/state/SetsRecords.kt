@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import java.time.Instant
 
 /**
  * The set-history drawer's data source. The pager's initialLoadSize is large (see
@@ -42,7 +43,8 @@ data class ExerciseSetWithRecord(
   val numCompleted: Int,
   val setRecords: SnapshotStateList<Record>,
   val allSets: Flow<PagingData<SetRecord>>,
-  val recentSets: Flow<List<SetRecord>> = emptyFlow()
+  val recentSets: Flow<List<SetRecord>> = emptyFlow(),
+  val muscleGroupTrainedAt: Flow<List<Instant>> = flowOf(emptyList())
 ) {
   fun saveRecordInState(
     savedRecord: Record
@@ -127,7 +129,8 @@ fun recordsByExerciseId(allRecords: List<ExerciseRecord>): Map<String, ExerciseS
         effectiveNumCompleted,
         rememberedSetRecords,
         currentSetRecord.allSets,
-        currentSetRecord.recentSets
+        currentSetRecord.recentSets,
+        currentSetRecord.muscleGroupTrainedAt
       )
 
       state[currentSet.id] = exerciseSetWithRecord

@@ -76,7 +76,11 @@ private val StripMinHeight = 64.dp
 // Last-resolved trend per exercise, kept as-is (not cleared) across an exercise change so the
 // strip keeps showing the previous exercise's data until the new one's history round-trips
 // through Room instead of flashing empty in between.
-private data class ShownTrend(val exerciseId: String, val sets: List<EffortSet>)
+private data class ShownTrend(
+  val exerciseId: String,
+  val sets: List<EffortSet>,
+  val muscleGroupTrainedAt: List<Instant>
+)
 
 /**
  * Wrapper overload that puts [ExerciseSetView] in its own [Column].
@@ -300,6 +304,11 @@ fun ColumnScope.ExerciseSetView(
       } else {
         null
       }
+      val muscleGroupTrainedAt = if (showStrip) {
+        rememberMuscleGroupTrainedAt(setWithRecord.muscleGroupTrainedAt)
+      } else {
+        null
+      }
       // The weight/reps currently dialed in on the steppers below, previewed on the strip one
       // step past the last real set - not yet what onSave will persist.
       val projectedSet = if (showStrip) EffortSet(projectedAt, saveWeight, saveReps) else null
@@ -310,7 +319,9 @@ fun ColumnScope.ExerciseSetView(
       // whether there's data yet, so it never animates in/out just because a set got logged.
       val shownTrend = remember { mutableStateOf<ShownTrend?>(null) }
       SideEffect {
-        if (effortSets != null) shownTrend.value = ShownTrend(exerciseSet.id, effortSets)
+        if (effortSets != null && muscleGroupTrainedAt != null) {
+          shownTrend.value = ShownTrend(exerciseSet.id, effortSets, muscleGroupTrainedAt)
+        }
       }
 
       // Wraps its content instead of filling the available height so it floats centered rather
@@ -332,6 +343,7 @@ fun ColumnScope.ExerciseSetView(
                 .fillMaxWidth()
                 .height(stripHeight ?: StripPreferredHeight),
               merged = shownTrend.value?.sets.orEmpty(),
+              muscleGroupTrainedAt = shownTrend.value?.muscleGroupTrainedAt.orEmpty(),
               projected = projectedSet,
               onClick = onOpenHistory
             )

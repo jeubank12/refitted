@@ -104,6 +104,18 @@ fun rememberEffortSets(
   }
 }
 
+/** `null` until [muscleGroupTrainedAt] has emitted - keyed the same way as [rememberEffortSets]. */
+@Composable
+fun rememberMuscleGroupTrainedAt(muscleGroupTrainedAt: Flow<List<Instant>>): List<Instant>? {
+  val trainedAt = remember(muscleGroupTrainedAt) { mutableStateOf<List<Instant>?>(null) }
+  LaunchedEffect(muscleGroupTrainedAt) {
+    withContext(Dispatchers.IO) {
+      muscleGroupTrainedAt.collect { trainedAt.value = it }
+    }
+  }
+  return trainedAt.value
+}
+
 /**
  * Compact effort trend for the most recent sets, sized to however many bubbles actually fit
  * legibly in [modifier]'s measured width rather than a fixed count. [onClick] opens the full
@@ -123,6 +135,7 @@ fun rememberEffortSets(
 fun SetTrendStrip(
   modifier: Modifier = Modifier,
   merged: List<EffortSet>,
+  muscleGroupTrainedAt: List<Instant> = emptyList(),
   projected: EffortSet? = null,
   onClick: () -> Unit = {},
   // Forwarded straight to EffortChart's own debug aid - see its kdoc. Off by default and costs
@@ -171,9 +184,10 @@ fun SetTrendStrip(
     val trendWindow = if (merged.isEmpty()) {
       TrendWindow(emptyList(), null, null, emptyList())
     } else {
-      remember(merged, window, effectiveProjected) {
+      remember(merged, muscleGroupTrainedAt, window, effectiveProjected) {
         val scored = EffortModel.scoreWithBootstrap(
-          if (effectiveProjected != null) merged + effectiveProjected else merged
+          if (effectiveProjected != null) merged + effectiveProjected else merged,
+          groupTrainedAt = muscleGroupTrainedAt
         )
         val committed = if (effectiveProjected != null) scored.sets.dropLast(1) else scored.sets
         val windowedSets = committed.takeLast(window)

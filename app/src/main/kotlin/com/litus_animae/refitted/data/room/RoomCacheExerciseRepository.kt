@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -489,8 +491,37 @@ class RoomCacheExerciseRepository @Inject constructor(
             .getRecentSetRecords(e.exerciseName, SET_RECORD_HISTORY_LIMIT)
             .map { rows -> rows.asReversed().map { it.toDomain() } }
         )
-      }.flowOn(Dispatchers.IO)
+      }.flowOn(Dispatchers.IO),
+      muscleGroupTrainedAt(e)
     )
+  }
+
+  // Other exercises are found through the local Exercise table, since set records store only the
+  // name without its muscle-group prefix.
+  private fun muscleGroupTrainedAt(e: ExerciseSet): Flow<List<Instant>> {
+    val group = MuscleGroup.ofPrefix(e.name.substringBefore("_", missingDelimiterValue = ""))
+      ?: return flowOf(emptyList())
+    return flow {
+      val exerciseDao = refittedRoom.getExerciseDao()
+      val prefixQueries = group.prefixes.map { exerciseDao.getExercisesByMusclePrefix("${it}_") }
+      emitAll(
+        combine(prefixQueries) { resultsByPrefix ->
+          resultsByPrefix.flatMap { it }
+            .mapNotNull { it.toDomain().name }
+            .filter { it != e.exerciseName }
+            .distinct()
+            .sorted()
+        }
+          .distinctUntilChanged()
+          .flatMapLatest { names ->
+            if (names.isEmpty()) {
+              flowOf(emptyList())
+            } else {
+              exerciseDao.getRecentCompletions(names, SET_RECORD_HISTORY_LIMIT)
+            }
+          }
+      )
+    }.flowOn(Dispatchers.IO)
   }
 
   fun buildNewDayUnstoredRecord(

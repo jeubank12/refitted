@@ -1,6 +1,8 @@
 package com.litus_animae.refitted.data.effort
 
 import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
@@ -137,10 +139,11 @@ object EffortModel {
    * reading the same session structure regardless of which grain produced the numbers. [x] is
    * the regression's own domain and is the only field that differs between grains.
    *
-   * [layoffDays] is the calendar gap to the previous day the lifter trained, so every fit
-   * session inside one day shares it. [agingDays] is that same gap charged once per day rather
-   * than once per fit session - at set grain, letting each of five sets bill a 90-day layoff
-   * separately would age the history by 450 days.
+   * [layoffDays] is the calendar gap to the previous day the lifter trained this exercise or
+   * anything else in its muscle group, so every fit session inside one day shares it. [agingDays] is the gap to
+   * this exercise's own previous day, charged once per day rather than once per fit session - at
+   * set grain, letting each of five sets bill a 90-day layoff separately would age the history
+   * by 450 days.
    */
   private data class FitSession(
     val sets: List<TimedSet>,
@@ -158,18 +161,34 @@ object EffortModel {
    */
   private data class TimedSet(val set: EffortSet, val restSeconds: Double?)
 
-  /** Calendar-day grain: one fit session per day, regressed on day-offset. */
-  private fun daySessions(sets: List<EffortSet>, zone: ZoneId): List<FitSession> {
+  /**
+   * Calendar-day grain: one fit session per day, regressed on day-offset.
+   *
+   * [groupTrainedAt] are times the lifter trained another exercise in the same muscle group.
+   * They only shorten a layoff - two weeks on a different back exercise is not time off back -
+   * and never add sessions or age the fit.
+   */
+  private fun daySessions(
+    sets: List<EffortSet>,
+    zone: ZoneId,
+    groupTrainedAt: List<Instant> = emptyList()
+  ): List<FitSession> {
     val byDay = sets
       .sortedBy { it.completed }
       .groupBy { it.completed.atZone(zone).toLocalDate() }
       .toSortedMap()
     val firstDay = byDay.firstKey()
-    var previousDayOffset: Long? = null
+    val groupDays = groupTrainedAt.map { it.atZone(zone).toLocalDate() }.toSortedSet()
+    var previousDay: LocalDate? = null
     return byDay.entries.mapIndexed { index, (day, sessionSets) ->
       val dayOffset = ChronoUnit.DAYS.between(firstDay, day)
-      val layoffDays = previousDayOffset?.let { (dayOffset - it).toDouble() } ?: 0.0
-      previousDayOffset = dayOffset
+      val ownPrevious = previousDay
+      val agingDays = ownPrevious?.let { ChronoUnit.DAYS.between(it, day).toDouble() } ?: 0.0
+      val layoffDays = ownPrevious?.let { own ->
+        val latestTrained = groupDays.headSet(day).lastOrNull()?.takeIf { it > own } ?: own
+        ChronoUnit.DAYS.between(latestTrained, day).toDouble()
+      } ?: 0.0
+      previousDay = day
       val timed = sessionSets.mapIndexed { setIndex, set ->
         val rest = if (setIndex == 0) {
           null
@@ -178,7 +197,7 @@ object EffortModel {
         }
         TimedSet(set, rest)
       }
-      FitSession(timed, index, dayOffset, dayOffset.toDouble(), layoffDays, layoffDays)
+      FitSession(timed, index, dayOffset, dayOffset.toDouble(), layoffDays, agingDays)
     }
   }
 
@@ -260,9 +279,13 @@ object EffortModel {
    * against. The time-aware terms read [EffortSet.completed] deltas directly, so they behave
    * identically either way.
    */
-  private fun explodedSessions(sets: List<EffortSet>, zone: ZoneId): List<FitSession> {
+  private fun explodedSessions(
+    sets: List<EffortSet>,
+    zone: ZoneId,
+    groupTrainedAt: List<Instant>
+  ): List<FitSession> {
     var x = 0.0
-    return daySessions(sets, zone).flatMap { day ->
+    return daySessions(sets, zone, groupTrainedAt).flatMap { day ->
       day.sets.mapIndexed { setIndex, timed ->
         FitSession(
           sets = listOf(timed),
@@ -538,16 +561,20 @@ object EffortModel {
    * reps would land): every earlier [ScoredSet] is derived only from sets strictly before it, so
    * appending one trailing entry and re-scoring can only ever add a new last [ScoredSet], never
    * change any of the ones before it.
+   *
+   * [groupTrainedAt] are completion times of other exercises in its muscle group - see
+   * [daySessions].
    */
   fun scoreWithBootstrap(
     sets: List<EffortSet>,
     zone: ZoneId = ZoneId.systemDefault(),
-    config: EffortConfig = EffortConfig.Default
+    config: EffortConfig = EffortConfig.Default,
+    groupTrainedAt: List<Instant> = emptyList()
   ): EffortSeries {
     if (sets.isEmpty()) return EffortSeries.Empty
 
     val exploded = scoreSessions(
-      explodedSessions(sets, zone),
+      explodedSessions(sets, zone, groupTrainedAt),
       config.copy(minPriorSessions = config.minPriorSetsForBootstrap),
       // Set-sequence x, so the bound has to be denominated in sets - maxExtrapolationDays is a
       // calendar quantity and means nothing in this domain. Skipped warm-ups don't advance
