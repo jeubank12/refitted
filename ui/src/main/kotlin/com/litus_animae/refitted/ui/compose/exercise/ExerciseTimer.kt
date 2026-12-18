@@ -62,15 +62,14 @@ fun ColumnScope.ExerciseTimer(
   Timer(
     exerciseTimerStart.value,
     isExerciseTimerRunning,
-    durationMillis = timeLimitMilliseconds ?: 0,
+    durationMillis = exerciseTimerDuration.intValue,
     countDown = true,
     animateTimer = false
   ) {
     exerciseTimerRunning.value = false
-    exerciseTimerDuration.intValue = timeLimitMilliseconds ?: 0
   }
   AnimatedVisibility(
-    timeLimitMilliseconds != null,
+    timeLimitMilliseconds != null || isExerciseTimerRunning,
     enter = expandVertically(expandFrom = Alignment.Top),
     exit = shrinkVertically(shrinkTowards = Alignment.Top)
   ) {
@@ -90,7 +89,7 @@ fun ColumnScope.ExerciseTimer(
         Modifier.fillMaxWidth()
       ) {
         val runningValue by remember { derivedStateOf { floor(exerciseTimerMillis.value / 1000f).toLong() * 1000 }}
-        val timerValue = Instant.ofEpochMilli(displayedTimeLimit.intValue.toLong() - runningValue)
+        val timerValue = Instant.ofEpochMilli(exerciseTimerDuration.intValue.toLong() - runningValue)
           .atZone(ZoneId.systemDefault())
           .toLocalTime()
           .format(DateTimeFormatter.ofPattern("m:ss"))
