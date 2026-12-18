@@ -122,7 +122,7 @@ object PlanJson {
     <example>
 
     BEFORE IMPORTING, CHECK
-    - Every "exercise" is a catalog id, copied exactly.
+    - Every "exercise" is a catalog id, copied exactly, so the import goes straight through. Any other id still imports, but only after the user matches it by hand, and it must look like "MuscleGroup_Name" or the file is refused.
     - No step appears twice in a day, and rest days list no exercises.
     - The file is valid JSON (no comments, no trailing commas).
   """.trimIndent().replace("<example>", templateExampleDays)
