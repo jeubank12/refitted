@@ -129,7 +129,8 @@ fun ImportPlanNameDialog(
 
 /**
  * Picks an available exercise to stand in for [unknownId], one the imported file names but the
- * user's plans don't offer. Likely matches come first; [onBack] returns to the previous one.
+ * user's plans don't offer. Exercises from the file's own catalog ([preferred]) come first, then
+ * likely matches; [onBack] returns to the previous one.
  */
 @Composable
 fun MatchExerciseDialog(
@@ -137,12 +138,15 @@ fun MatchExerciseDialog(
   position: Int,
   count: Int,
   available: List<Exercise>,
+  preferred: Set<String> = emptySet(),
   onChoose: (Exercise) -> Unit,
   onBack: (() -> Unit)?,
   onDismissRequest: () -> Unit
 ) {
   var query by rememberSaveable(unknownId) { mutableStateOf("") }
-  val ranked = remember(unknownId, available) { ExerciseMatcher.suggestions(unknownId, available) }
+  val ranked = remember(unknownId, available, preferred) {
+    ExerciseMatcher.suggestions(unknownId, available, preferred)
+  }
   val shown = remember(ranked, query) {
     if (query.isBlank()) ranked else ranked.filter { it.id.contains(query.trim(), ignoreCase = true) }
   }
@@ -177,8 +181,11 @@ fun MatchExerciseDialog(
             ) {
               Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.bodyLarge)
               Text(
-                listOfNotNull(exercise.muscleGroup, exercise.description?.takeIf(String::isNotBlank))
-                  .joinToString(" · "),
+                listOfNotNull(
+                  "In the file's list".takeIf { exercise.id in preferred },
+                  exercise.muscleGroup,
+                  exercise.description?.takeIf(String::isNotBlank)
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,

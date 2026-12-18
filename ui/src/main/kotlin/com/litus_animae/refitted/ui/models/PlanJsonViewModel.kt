@@ -59,6 +59,7 @@ class PlanJsonViewModel @Inject constructor(
     /**
      * The file uses exercise ids that aren't [available]. The user picks a match for each of
      * [unknown] in order; [matches] holds those picked so far, so [current] is the one being asked.
+     * [preferred] is the file's own catalog, offered first.
      */
     data class MatchNeeded(
       val pending: PendingImport,
@@ -67,6 +68,8 @@ class PlanJsonViewModel @Inject constructor(
       val matches: Map<String, Exercise>,
     ) : Status {
       val current: String get() = unknown[matches.size]
+      val preferred: Set<String>
+        get() = (pending as? PendingImport.Plan)?.template?.exerciseCatalog.orEmpty()
     }
     data class PlanImported(val plan: WorkoutPlan) : Status
     data class DayImported(val plan: WorkoutPlan, val day: Int) : Status

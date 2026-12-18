@@ -311,6 +311,21 @@ class PlanJsonViewModelTest {
     }
 
     @Test
+    fun `offers the file's own catalog first`() = test {
+      opening(
+        """
+        {"type": "plan", "version": 1, "name": "A",
+         "exercises": [{"exercise": "Chest_Push Ups"}],
+         "days": [{"exercises": [{"exercise": "Chest_Push-up"}]}]}
+        """.trimIndent()
+      )
+
+      subject.importPlan(uri)
+
+      assertThat((settled() as Status.MatchNeeded).preferred).containsExactly("Chest_Push Ups")
+    }
+
+    @Test
     fun `imports with the chosen exercises once every one is matched`() = test {
       opening(PlanJson.encode(unknownPlan))
       val imported = WorkoutPlan("Shared Plan", totalDays = 1, isCustom = true)

@@ -123,6 +123,7 @@ fun PlanJsonDialogs(
       position = current.matches.size + 1,
       count = current.unknown.size,
       available = current.available,
+      preferred = current.preferred,
       onChoose = model::chooseMatch,
       onBack = if (current.matches.isEmpty()) null else model::previousMatch,
       onDismissRequest = model::dismiss,

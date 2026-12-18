@@ -68,7 +68,7 @@ a line when you add an action.
   (file pickers and status dialogs); the format is `:data`'s `json/PlanJson.kt`. Exports carry
   structure only - never set records or completions. Imports may only use exercises available in the user's server plans:
   any other id in the file is matched first, one `MatchExerciseDialog` per unknown id, ranked by
-  `ExerciseMatcher`.
+  `ExerciseMatcher` with the file's own `"exercises"` catalog first.
 
 **Day screen** (`compose/exercise/`)
 - Pager of the day's exercises: log a set (weight, reps), swap alternates (`AlternateChip`,
