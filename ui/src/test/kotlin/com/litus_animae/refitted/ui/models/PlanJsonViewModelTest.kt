@@ -10,6 +10,7 @@ import com.litus_animae.refitted.data.json.PlanJson
 import com.litus_animae.refitted.data.models.DayTemplate
 import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.PlanKind
 import com.litus_animae.refitted.data.models.PlanTemplate
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.ui.models.PlanJsonViewModel.Status
@@ -110,12 +111,32 @@ class PlanJsonViewModelTest {
       assertThat(written.toString()).isEqualTo(PlanJson.encode(day))
     }
 
+    private val gym = WorkoutPlan("Gym", kind = PlanKind.EQUIPMENT)
+    private val program = WorkoutPlan("A Program")
+
+    private suspend fun choosingTemplatePlans(vararg workouts: String) {
+      every { repo.accessibleWorkouts } returns flowOf(listOf(program, gym))
+      subject.chooseTemplatePlans()
+      settled()
+      subject.templatePlansChosen(workouts.toSet())
+    }
+
     @Test
-    fun `writes the available exercises as a template`() = test {
+    fun `offers the server plans for the template, libraries first`() = test {
+      every { repo.accessibleWorkouts } returns flowOf(listOf(program, gym))
+
+      subject.chooseTemplatePlans()
+
+      assertThat(settled()).isEqualTo(Status.TemplatePlansNeeded(listOf(gym, program)))
+    }
+
+    @Test
+    fun `writes the chosen plans' exercises as a template`() = test {
       val written = ByteArrayOutputStream()
       every { contentResolver.openOutputStream(uri) } returns written
       val exercises = listOf(Exercise("Gym", "Legs_Squat", "Sit back"))
-      coEvery { exerciseRepo.availableExercises() } returns exercises
+      coEvery { exerciseRepo.exercisesInPlans(setOf("Gym")) } returns exercises
+      choosingTemplatePlans("Gym")
 
       subject.exportTemplate(uri)
 
@@ -124,14 +145,28 @@ class PlanJsonViewModelTest {
     }
 
     @Test
+    fun `writes the guide alone when no plan is chosen`() = test {
+      val written = ByteArrayOutputStream()
+      every { contentResolver.openOutputStream(uri) } returns written
+      choosingTemplatePlans()
+
+      subject.exportTemplate(uri)
+
+      assertThat(settled()).isEqualTo(Status.Exported("Plan format guide exported."))
+      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(emptyList()))
+      coVerify(exactly = 0) { exerciseRepo.exercisesInPlans(any()) }
+    }
+
+    @Test
     fun `refuses an empty template and removes the file`() = test {
       every { contentResolver.openOutputStream(uri) } returns ByteArrayOutputStream()
-      coEvery { exerciseRepo.availableExercises() } returns emptyList()
+      coEvery { exerciseRepo.exercisesInPlans(any()) } returns emptyList()
+      choosingTemplatePlans("Gym")
 
       subject.exportTemplate(uri)
 
       assertThat(settled()).isEqualTo(
-        Status.Notice("Export failed: No exercises are available yet. Go online and refresh the plan list.")
+        Status.Notice("Export failed: Those plans have no exercises available. Go online and try again.")
       )
       verify { DocumentsContract.deleteDocument(contentResolver, uri) }
     }

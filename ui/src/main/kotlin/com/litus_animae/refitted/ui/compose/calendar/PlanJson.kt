@@ -47,16 +47,13 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
     exportingDay = null
     currentPlan?.let { if (uri != null && day != null) model.exportDay(it, day, uri) }
   }
-  val createTemplate = rememberLauncherForActivityResult(
-    ActivityResultContracts.CreateDocument("application/json")
-  ) { uri -> uri?.let(model::exportTemplate) }
   val openPlan = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     uri?.let(model::importPlan)
   }
   val openDay = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     currentPlan?.let { if (uri != null) model.importDay(it, uri) }
   }
-  return remember(createPlan, createDay, createTemplate, openPlan, openDay) {
+  return remember(createPlan, createDay, openPlan, openDay) {
     PlanJsonLaunchers(
       exportPlan = { currentPlan?.let { createPlan.launch(fileName(it.workout)) } },
       exportDay = { day ->
@@ -67,7 +64,7 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
       },
       importPlan = { openPlan.launch(importTypes) },
       importDay = { openDay.launch(importTypes) },
-      exportTemplate = { createTemplate.launch(fileName("Refitted exercise template")) },
+      exportTemplate = model::chooseTemplatePlans,
     )
   }
 }
@@ -82,6 +79,9 @@ fun PlanJsonDialogs(
   onExported: (message: String) -> Unit,
 ) {
   val status by model.status.collectAsStateWithLifecycle()
+  val createTemplate = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json")
+  ) { uri -> uri?.let(model::exportTemplate) }
   when (val current = status) {
     Status.Idle -> {}
     Status.InProgress -> AlertDialog(
@@ -94,6 +94,16 @@ fun PlanJsonDialogs(
       text = { Text(current.message) },
       // TODO localize
       confirmButton = { Button(model::dismiss) { Text("OK") } },
+    )
+    is Status.TemplatePlansNeeded -> ExportTemplateDialog(
+      plans = current.plans,
+      onDismissRequest = model::dismiss,
+      onExport = { workouts ->
+        model.templatePlansChosen(workouts)
+        createTemplate.launch(
+          fileName(if (workouts.isEmpty()) "Refitted plan format guide" else "Refitted exercise template")
+        )
+      },
     )
     is Status.NameNeeded -> ImportPlanNameDialog(
       suggestedName = current.suggestedName,

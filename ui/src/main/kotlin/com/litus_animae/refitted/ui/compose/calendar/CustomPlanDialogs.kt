@@ -34,6 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.semantics.Role
+import com.litus_animae.refitted.data.models.PlanKind
+import com.litus_animae.refitted.data.models.WorkoutPlan
 
 /**
  * Name-only creation dialog for a custom plan (design 1b) - days and exercises are added
@@ -291,6 +296,59 @@ fun DeletePlanConfirmDialog(
       ) {
         // TODO localize
         Text("Delete")
+      }
+    },
+    dismissButton = { DialogCancelButton(onDismissRequest) }
+  )
+}
+
+/**
+ * Picks the server plans whose exercises go into an exported exercise template, libraries first.
+ * Picking none exports the plan format guide alone.
+ */
+@Composable
+fun ExportTemplateDialog(
+  plans: List<WorkoutPlan>,
+  onDismissRequest: () -> Unit,
+  onExport: (workouts: Set<String>) -> Unit
+) {
+  var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
+  val firstProgram = plans.firstOrNull { it.kind == PlanKind.PROGRAM }
+  AlertDialog(
+    onDismissRequest = onDismissRequest,
+    // TODO localize
+    title = { Text("Export exercise template") },
+    text = {
+      Column {
+        Text(
+          "Pick the plans whose exercises the template lists. Pick none to export just the plan format guide; you'll match each exercise by hand when you import.",
+          style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(Modifier.height(8.dp))
+        LazyColumn {
+          items(plans, key = { it.workout }) { plan ->
+            if (plan == firstProgram && plan != plans.first()) HorizontalDivider()
+            val checked = plan.workout in picked
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(checked, role = Role.Checkbox) { isChecked ->
+                  picked = if (isChecked) picked + plan.workout else picked - plan.workout
+                }
+                .padding(vertical = 4.dp)
+            ) {
+              Checkbox(checked = checked, onCheckedChange = null)
+              Spacer(Modifier.width(12.dp))
+              Text(plan.workout, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+          }
+        }
+      }
+    },
+    confirmButton = {
+      Button(onClick = { onExport(picked.toSet()) }) {
+        Text(if (picked.isEmpty()) "Export guide only" else "Export")
       }
     },
     dismissButton = { DialogCancelButton(onDismissRequest) }

@@ -29,8 +29,8 @@ import javax.inject.Inject
 
 /**
  * Exports custom plans and days to JSON files, and imports them back as a new plan or a new day.
- * Also exports an exercise template: the exercises available to build from, for writing a plan's
- * days outside the app. See [PlanJson] for the file format.
+ * Also exports an exercise template: the exercises of the server plans the user picks, or none for
+ * the format guide alone, for writing a plan's days outside the app. See [PlanJson] for the format.
  *
  * An import may only use exercises available in the user's server plans, so any other id in the
  * file is matched to one of them ([Status.MatchNeeded]) before anything is written.
@@ -47,6 +47,9 @@ class PlanJsonViewModel @Inject constructor(
     data object InProgress : Status
     data class Notice(val message: String) : Status
     data class Exported(val message: String) : Status
+
+    /** Picking which of [plans] (the user's server plans) the exercise template takes its exercises from. */
+    data class TemplatePlansNeeded(val plans: List<WorkoutPlan>) : Status
 
     /** The file's plan name is blank or taken - [error] says which, when it's not the first ask. */
     data class NameNeeded(val template: PlanTemplate, val suggestedName: String, val error: String?) : Status
@@ -71,6 +74,9 @@ class PlanJsonViewModel @Inject constructor(
     data class Day(val plan: WorkoutPlan, val day: DayTemplate) : PendingImport
   }
 
+  // The file picker returns only a uri, so the plans picked for the template wait here.
+  private var templateWorkouts: Set<String> = emptySet()
+
   private val _status = MutableStateFlow<Status>(Status.Idle)
   val status: StateFlow<Status> = _status.asStateFlow()
 
@@ -82,10 +88,30 @@ class PlanJsonViewModel @Inject constructor(
     PlanJson.encode(workoutPlanRepo.exportCustomDay(plan, day))
   }
 
-  fun exportTemplate(destination: Uri) = export(destination, "Exercise template exported.") {
-    val exercises = exerciseRepo.availableExercises()
-    check(exercises.isNotEmpty()) { "No exercises are available yet. Go online and refresh the plan list." }
-    PlanJson.encodeTemplate(exercises)
+  fun chooseTemplatePlans() {
+    _status.value = Status.InProgress
+    viewModelScope.launch {
+      val plans = workoutPlanRepo.accessibleWorkouts.first()
+        .sortedWith(compareBy({ it.kind.ordinal }, { it.workout }))
+      _status.value = Status.TemplatePlansNeeded(plans)
+    }
+  }
+
+  /** Holds [workouts] for [exportTemplate] while the user picks where to save the file. */
+  fun templatePlansChosen(workouts: Set<String>) {
+    if (_status.value !is Status.TemplatePlansNeeded) return
+    templateWorkouts = workouts
+    _status.value = Status.Idle
+  }
+
+  fun exportTemplate(destination: Uri) {
+    val workouts = templateWorkouts
+    export(destination, if (workouts.isEmpty()) "Plan format guide exported." else "Exercise template exported.") {
+      if (workouts.isEmpty()) return@export PlanJson.encodeTemplate(emptyList())
+      val exercises = exerciseRepo.exercisesInPlans(workouts)
+      check(exercises.isNotEmpty()) { "Those plans have no exercises available. Go online and try again." }
+      PlanJson.encodeTemplate(exercises)
+    }
   }
 
   fun importPlan(source: Uri) = import(source) { result ->
