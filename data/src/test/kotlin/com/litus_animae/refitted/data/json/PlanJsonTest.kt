@@ -57,6 +57,22 @@ class PlanJsonTest {
     }
 
     @Test
+    fun `the guide explains every exercise key`() {
+      val guide = PlanJson.templateInstructions.substringBefore("EXAMPLE")
+      PlanJson.exerciseKeys.forEach { key -> assertThat(guide).contains("\"$key\"") }
+    }
+
+    @Test
+    fun `the guide's example imports once its ids are real`() {
+      val days = PlanJson.templateExampleDays.replace("<id>", "Legs_Squat")
+      val result = PlanJson.decode("""{"type": "plan", "version": 1, "name": "A", $days}""")
+      assertThat(result).isInstanceOf(PlanJsonResult.Plan::class.java)
+      val day = (result as PlanJsonResult.Plan).plan.days.first()
+      assertThat(day.exercises.map { it.step })
+        .containsExactly("1", "1.a", "2.1", "2.2", "3", "4", "5", "6").inOrder()
+    }
+
+    @Test
     fun `an untouched template asks for days`() {
       assertThat(PlanJson.decode(PlanJson.encodeTemplate(exercises)))
         .isEqualTo(PlanJsonResult.Invalid("That template has no days yet. Add days, then import it."))
