@@ -103,4 +103,7 @@ interface ExerciseRepository {
    * falls back to its locally cached exercises.
    */
   suspend fun availableExercises(): List<Exercise>
+
+  /** Like [availableExercises], limited to the plans named in [workouts]. */
+  suspend fun exercisesInPlans(workouts: Collection<String>): List<Exercise>
 }
