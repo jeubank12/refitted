@@ -54,8 +54,9 @@ a line when you add an action.
   (`WorkoutPlan.followsCalendar`), and the **Daily reminder** - on/off and time, plus weekdays for
   sequence plans. Calendar plans are reminded on dated workout days; sequence plans open the next
   unfinished day. Notification permission is asked when it's switched on.
-- *Sequence list* (`SequenceDayList.kt`): replaces the grid for plans that don't follow the
-  calendar - days in order, the next one marked "Up next". Edit mode still uses the grid.
+- *Sequence list* (`SequenceDayList.kt`): replaces the calendar for plans that don't follow it -
+  days in order, the next one marked "Up next". Up to 7 days show as a list, longer plans as a
+  7-wide grid of day numbers. Edit mode still uses the calendar grid.
 - *Calendar grid* (`Calendar.kt`): tap a day to open it. While the plan is unaligned, tapping picks
   the start date instead, then Save. Month nav, "hide rest days", legend.
 - *Edit mode* (custom plans): tap a day for Edit day / Clear contents / Make or Remove rest day /
