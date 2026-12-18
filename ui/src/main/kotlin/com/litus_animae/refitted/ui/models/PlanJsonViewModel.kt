@@ -19,6 +19,9 @@ import com.litus_animae.refitted.util.LogUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,8 +32,8 @@ import javax.inject.Inject
 
 /**
  * Exports custom plans and days to JSON files, and imports them back as a new plan or a new day.
- * Also exports an exercise template: the exercises of the server plans the user picks, or none for
- * the format guide alone, for writing a plan's days outside the app. See [PlanJson] for the format.
+ * Also exports an exercise template: the exercises the user picks from their server plans, or none
+ * for the format guide alone, for writing a plan's days outside the app. See [PlanJson] for the format.
  *
  * An import may only use exercises available in the user's server plans, so any other id in the
  * file is matched to one of them ([Status.MatchNeeded]) before anything is written.
@@ -48,8 +51,8 @@ class PlanJsonViewModel @Inject constructor(
     data class Notice(val message: String) : Status
     data class Exported(val message: String) : Status
 
-    /** Picking which of [plans] (the user's server plans) the exercise template takes its exercises from. */
-    data class TemplatePlansNeeded(val plans: List<WorkoutPlan>) : Status
+    /** Picking the exercises for an exercise template from [plans], the user's server plans. */
+    data class TemplateExercisesNeeded(val plans: List<PlanExercises>) : Status
 
     /** The file's plan name is blank or taken - [error] says which, when it's not the first ask. */
     data class NameNeeded(val template: PlanTemplate, val suggestedName: String, val error: String?) : Status
@@ -69,13 +72,14 @@ class PlanJsonViewModel @Inject constructor(
     data class DayImported(val plan: WorkoutPlan, val day: Int) : Status
   }
 
+  data class PlanExercises(val plan: WorkoutPlan, val exercises: List<Exercise>)
+
   sealed interface PendingImport {
     data class Plan(val template: PlanTemplate) : PendingImport
     data class Day(val plan: WorkoutPlan, val day: DayTemplate) : PendingImport
   }
 
-  // The file picker returns only a uri, so the plans picked for the template wait here.
-  private var templateWorkouts: Set<String> = emptySet()
+  private var templateCatalog: Map<String, Exercise>? = null
 
   private val _status = MutableStateFlow<Status>(Status.Idle)
   val status: StateFlow<Status> = _status.asStateFlow()
@@ -88,31 +92,44 @@ class PlanJsonViewModel @Inject constructor(
     PlanJson.encode(workoutPlanRepo.exportCustomDay(plan, day))
   }
 
-  fun chooseTemplatePlans() {
+  fun chooseTemplateExercises() {
     _status.value = Status.InProgress
     viewModelScope.launch {
-      val plans = workoutPlanRepo.accessibleWorkouts.first()
-        .sortedWith(compareBy({ it.kind.ordinal }, { it.workout }))
-      _status.value = Status.TemplatePlansNeeded(plans)
+      _status.value = withContext(Dispatchers.IO) {
+        try {
+          val plans = workoutPlanRepo.accessibleWorkouts.first()
+            .sortedWith(compareBy({ it.kind.ordinal }, { it.workout }))
+          val sections = coroutineScope {
+            plans.map { plan -> async { PlanExercises(plan, exerciseRepo.exercisesInPlans(listOf(plan.workout))) } }
+              .awaitAll()
+          }.filter { it.exercises.isNotEmpty() }
+          templateCatalog = catalogOf(sections.flatMap { it.exercises })
+          Status.TemplateExercisesNeeded(sections)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          log.e(TAG, "Loading exercises failed", e)
+          Status.Notice("Couldn't load the exercises: ${e.message}")
+        }
+      }
     }
   }
 
-  /** Holds [workouts] for [exportTemplate] while the user picks where to save the file. */
-  fun templatePlansChosen(workouts: Set<String>) {
-    if (_status.value !is Status.TemplatePlansNeeded) return
-    templateWorkouts = workouts
-    _status.value = Status.Idle
-  }
-
-  fun exportTemplate(destination: Uri) {
-    val workouts = templateWorkouts
-    export(destination, if (workouts.isEmpty()) "Plan format guide exported." else "Exercise template exported.") {
-      if (workouts.isEmpty()) return@export PlanJson.encodeTemplate(emptyList())
-      val exercises = exerciseRepo.exercisesInPlans(workouts)
-      check(exercises.isNotEmpty()) { "Those plans have no exercises available. Go online and try again." }
+  /** Writes the exercises with [exerciseIds] as a template, or the format guide alone when there are none. */
+  fun exportTemplate(exerciseIds: Set<String>, destination: Uri) {
+    export(destination, if (exerciseIds.isEmpty()) "Plan format guide exported." else "Exercise template exported.") {
+      if (exerciseIds.isEmpty()) return@export PlanJson.encodeTemplate(emptyList())
+      // Gone if the app was stopped while the file picker was open.
+      val catalog = templateCatalog ?: catalogOf(exerciseRepo.availableExercises())
+      val exercises = exerciseIds.mapNotNull(catalog::get).sortedBy { it.id }
+      check(exercises.isNotEmpty()) { "Those exercises aren't available. Go online and try again." }
       PlanJson.encodeTemplate(exercises)
     }
   }
+
+  private fun catalogOf(exercises: List<Exercise>): Map<String, Exercise> =
+    exercises.groupBy { it.id }
+      .mapValues { (_, copies) -> copies.firstOrNull { !it.description.isNullOrBlank() } ?: copies.first() }
 
   fun importPlan(source: Uri) = import(source) { result ->
     when (result) {

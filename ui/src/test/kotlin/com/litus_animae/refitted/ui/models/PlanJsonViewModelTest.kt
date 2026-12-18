@@ -114,59 +114,51 @@ class PlanJsonViewModelTest {
     private val gym = WorkoutPlan("Gym", kind = PlanKind.EQUIPMENT)
     private val program = WorkoutPlan("A Program")
 
-    private suspend fun choosingTemplatePlans(vararg workouts: String) {
-      every { repo.accessibleWorkouts } returns flowOf(listOf(program, gym))
-      subject.chooseTemplatePlans()
-      settled()
-      subject.templatePlansChosen(workouts.toSet())
+    @Test
+    fun `offers each server plan's exercises for the template, libraries first`() = test {
+      every { repo.accessibleWorkouts } returns flowOf(listOf(program, gym, WorkoutPlan("Empty")))
+      coEvery { exerciseRepo.exercisesInPlans(listOf("Gym")) } returns listOf(squat)
+      coEvery { exerciseRepo.exercisesInPlans(listOf("A Program")) } returns listOf(pushUps)
+      coEvery { exerciseRepo.exercisesInPlans(listOf("Empty")) } returns emptyList()
+
+      subject.chooseTemplateExercises()
+
+      assertThat(settled()).isEqualTo(
+        Status.TemplateExercisesNeeded(
+          listOf(PlanJsonViewModel.PlanExercises(gym, listOf(squat)), PlanJsonViewModel.PlanExercises(program, listOf(pushUps)))
+        )
+      )
     }
 
     @Test
-    fun `offers the server plans for the template, libraries first`() = test {
-      every { repo.accessibleWorkouts } returns flowOf(listOf(program, gym))
-
-      subject.chooseTemplatePlans()
-
-      assertThat(settled()).isEqualTo(Status.TemplatePlansNeeded(listOf(gym, program)))
-    }
-
-    @Test
-    fun `writes the chosen plans' exercises as a template`() = test {
+    fun `writes the chosen exercises as a template`() = test {
       val written = ByteArrayOutputStream()
       every { contentResolver.openOutputStream(uri) } returns written
-      val exercises = listOf(Exercise("Gym", "Legs_Squat", "Sit back"))
-      coEvery { exerciseRepo.exercisesInPlans(setOf("Gym")) } returns exercises
-      choosingTemplatePlans("Gym")
 
-      subject.exportTemplate(uri)
+      subject.exportTemplate(setOf("Legs_Squat"), uri)
 
       assertThat(settled()).isEqualTo(Status.Exported("Exercise template exported."))
-      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(exercises))
+      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(listOf(squat)))
     }
 
     @Test
     fun `writes the guide alone when no plan is chosen`() = test {
       val written = ByteArrayOutputStream()
       every { contentResolver.openOutputStream(uri) } returns written
-      choosingTemplatePlans()
-
-      subject.exportTemplate(uri)
+      subject.exportTemplate(emptySet(), uri)
 
       assertThat(settled()).isEqualTo(Status.Exported("Plan format guide exported."))
       assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(emptyList()))
-      coVerify(exactly = 0) { exerciseRepo.exercisesInPlans(any()) }
+      coVerify(exactly = 0) { exerciseRepo.availableExercises() }
     }
 
     @Test
     fun `refuses an empty template and removes the file`() = test {
       every { contentResolver.openOutputStream(uri) } returns ByteArrayOutputStream()
-      coEvery { exerciseRepo.exercisesInPlans(any()) } returns emptyList()
-      choosingTemplatePlans("Gym")
-
-      subject.exportTemplate(uri)
+      subject.exportTemplate(setOf("Core_Plank"), uri)
 
       assertThat(settled()).isEqualTo(
-        Status.Notice("Export failed: Those plans have no exercises available. Go online and try again.")
+        Status.Notice("Export failed: Those exercises aren't available. Go online and try again.")
       )
       verify { DocumentsContract.deleteDocument(contentResolver, uri) }
     }

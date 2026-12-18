@@ -64,7 +64,7 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
       },
       importPlan = { openPlan.launch(importTypes) },
       importDay = { openDay.launch(importTypes) },
-      exportTemplate = model::chooseTemplatePlans,
+      exportTemplate = model::chooseTemplateExercises,
     )
   }
 }
@@ -79,9 +79,15 @@ fun PlanJsonDialogs(
   onExported: (message: String) -> Unit,
 ) {
   val status by model.status.collectAsStateWithLifecycle()
+  // The file picker returns only a uri, so the exercises picked for the template wait here.
+  var templateExerciseIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
   val createTemplate = rememberLauncherForActivityResult(
     ActivityResultContracts.CreateDocument("application/json")
-  ) { uri -> uri?.let(model::exportTemplate) }
+  ) { uri ->
+    val exerciseIds = templateExerciseIds
+    templateExerciseIds = null
+    if (uri != null && exerciseIds != null) model.exportTemplate(exerciseIds.toSet(), uri)
+  }
   when (val current = status) {
     Status.Idle -> {}
     Status.InProgress -> AlertDialog(
@@ -95,13 +101,14 @@ fun PlanJsonDialogs(
       // TODO localize
       confirmButton = { Button(model::dismiss) { Text("OK") } },
     )
-    is Status.TemplatePlansNeeded -> ExportTemplateDialog(
+    is Status.TemplateExercisesNeeded -> ExportTemplateDialog(
       plans = current.plans,
       onDismissRequest = model::dismiss,
-      onExport = { workouts ->
-        model.templatePlansChosen(workouts)
+      onExport = { exerciseIds ->
+        templateExerciseIds = exerciseIds.toList()
+        model.dismiss()
         createTemplate.launch(
-          fileName(if (workouts.isEmpty()) "Refitted plan format guide" else "Refitted exercise template")
+          fileName(if (exerciseIds.isEmpty()) "Refitted plan format guide" else "Refitted exercise template")
         )
       },
     )
