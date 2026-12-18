@@ -534,6 +534,20 @@ class RoomCacheExerciseRepositoryTest {
       // Then
       assertThat(result.map { it.id }).containsExactly("Core_Plank")
     }
+
+    @Test
+    fun `exercisesInPlans fetches only the named plans`() = runTest {
+      // Given
+      coEvery { exerciseDao.storeExercises(any()) } returns Unit
+      coEvery { networkService.getExercises("Gym") } returns listOf(Exercise("Gym", "Legs_Squat", null))
+
+      // When
+      val result = subject.exercisesInPlans(listOf("Gym"))
+
+      // Then
+      assertThat(result.map { it.id }).containsExactly("Legs_Squat")
+      coVerify(exactly = 0) { networkService.getExercises(neq("Gym")) }
+    }
   }
 
   @Nested

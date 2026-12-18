@@ -19,6 +19,9 @@ import com.litus_animae.refitted.util.LogUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,8 +32,8 @@ import javax.inject.Inject
 
 /**
  * Exports custom plans and days to JSON files, and imports them back as a new plan or a new day.
- * Also exports an exercise template: the exercises available to build from, for writing a plan's
- * days outside the app. See [PlanJson] for the file format.
+ * Also exports an exercise template: the exercises the user picks from their server plans, or none
+ * for the format guide alone, for writing a plan's days outside the app. See [PlanJson] for the format.
  *
  * An import may only use exercises available in the user's server plans, so any other id in the
  * file is matched to one of them ([Status.MatchNeeded]) before anything is written.
@@ -48,11 +51,15 @@ class PlanJsonViewModel @Inject constructor(
     data class Notice(val message: String) : Status
     data class Exported(val message: String) : Status
 
+    /** Picking the exercises for an exercise template from [plans], the user's server plans. */
+    data class TemplateExercisesNeeded(val plans: List<PlanExercises>) : Status
+
     /** The file's plan name is blank or taken - [error] says which, when it's not the first ask. */
     data class NameNeeded(val template: PlanTemplate, val suggestedName: String, val error: String?) : Status
     /**
      * The file uses exercise ids that aren't [available]. The user picks a match for each of
      * [unknown] in order; [matches] holds those picked so far, so [current] is the one being asked.
+     * [preferred] is the file's own catalog, offered first.
      */
     data class MatchNeeded(
       val pending: PendingImport,
@@ -61,15 +68,21 @@ class PlanJsonViewModel @Inject constructor(
       val matches: Map<String, Exercise>,
     ) : Status {
       val current: String get() = unknown[matches.size]
+      val preferred: Set<String>
+        get() = (pending as? PendingImport.Plan)?.template?.exerciseCatalog.orEmpty()
     }
     data class PlanImported(val plan: WorkoutPlan) : Status
     data class DayImported(val plan: WorkoutPlan, val day: Int) : Status
   }
 
+  data class PlanExercises(val plan: WorkoutPlan, val exercises: List<Exercise>)
+
   sealed interface PendingImport {
     data class Plan(val template: PlanTemplate) : PendingImport
     data class Day(val plan: WorkoutPlan, val day: DayTemplate) : PendingImport
   }
+
+  private var templateCatalog: Map<String, Exercise>? = null
 
   private val _status = MutableStateFlow<Status>(Status.Idle)
   val status: StateFlow<Status> = _status.asStateFlow()
@@ -82,11 +95,44 @@ class PlanJsonViewModel @Inject constructor(
     PlanJson.encode(workoutPlanRepo.exportCustomDay(plan, day))
   }
 
-  fun exportTemplate(destination: Uri) = export(destination, "Exercise template exported.") {
-    val exercises = exerciseRepo.availableExercises()
-    check(exercises.isNotEmpty()) { "No exercises are available yet. Go online and refresh the plan list." }
-    PlanJson.encodeTemplate(exercises)
+  fun chooseTemplateExercises() {
+    _status.value = Status.InProgress
+    viewModelScope.launch {
+      _status.value = withContext(Dispatchers.IO) {
+        try {
+          val plans = workoutPlanRepo.accessibleWorkouts.first()
+            .sortedWith(compareBy({ it.kind.ordinal }, { it.workout }))
+          val sections = coroutineScope {
+            plans.map { plan -> async { PlanExercises(plan, exerciseRepo.exercisesInPlans(listOf(plan.workout))) } }
+              .awaitAll()
+          }.filter { it.exercises.isNotEmpty() }
+          templateCatalog = catalogOf(sections.flatMap { it.exercises })
+          Status.TemplateExercisesNeeded(sections)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          log.e(TAG, "Loading exercises failed", e)
+          Status.Notice("Couldn't load the exercises: ${e.message}")
+        }
+      }
+    }
   }
+
+  /** Writes the exercises with [exerciseIds] as a template, or the format guide alone when there are none. */
+  fun exportTemplate(exerciseIds: Set<String>, destination: Uri) {
+    export(destination, if (exerciseIds.isEmpty()) "Plan format guide exported." else "Exercise template exported.") {
+      if (exerciseIds.isEmpty()) return@export PlanJson.encodeTemplate(emptyList())
+      // Gone if the app was stopped while the file picker was open.
+      val catalog = templateCatalog ?: catalogOf(exerciseRepo.availableExercises())
+      val exercises = exerciseIds.mapNotNull(catalog::get).sortedBy { it.id }
+      check(exercises.isNotEmpty()) { "Those exercises aren't available. Go online and try again." }
+      PlanJson.encodeTemplate(exercises)
+    }
+  }
+
+  private fun catalogOf(exercises: List<Exercise>): Map<String, Exercise> =
+    exercises.groupBy { it.id }
+      .mapValues { (_, copies) -> copies.firstOrNull { !it.description.isNullOrBlank() } ?: copies.first() }
 
   fun importPlan(source: Uri) = import(source) { result ->
     when (result) {

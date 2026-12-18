@@ -416,8 +416,11 @@ class RoomCacheExerciseRepository @Inject constructor(
   }
 
   override suspend fun availableExercises(): List<Exercise> = withContext(Dispatchers.IO) {
+    exercisesInPlans(refittedRoom.getWorkoutPlanDao().getServerPlans().first().map { it.workout })
+  }
+
+  override suspend fun exercisesInPlans(workouts: Collection<String>): List<Exercise> = withContext(Dispatchers.IO) {
     val exerciseDao = refittedRoom.getExerciseDao()
-    val workouts = refittedRoom.getWorkoutPlanDao().getServerPlans().first().map { it.workout }
     val exercises = coroutineScope {
       workouts.map { workout ->
         async {

@@ -5,6 +5,8 @@ import com.litus_animae.refitted.data.models.DayTemplate
 import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.ExerciseTemplate
 import com.litus_animae.refitted.data.models.PlanTemplate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -58,8 +60,25 @@ class PlanJsonTest {
 
     @Test
     fun `the guide explains every exercise key`() {
-      val guide = PlanJson.templateInstructions.substringBefore("EXAMPLE")
-      PlanJson.exerciseKeys.forEach { key -> assertThat(guide).contains("\"$key\"") }
+      listOf(true, false).forEach { hasCatalog ->
+        val guide = PlanJson.templateInstructions(hasCatalog).substringBefore("EXAMPLE")
+        PlanJson.exerciseKeys.forEach { key -> assertThat(guide).contains("\"$key\"") }
+        assertThat(guide).doesNotContain("<")
+      }
+    }
+
+    @Test
+    fun `with no exercises, writes the guide alone`() {
+      val text = PlanJson.encodeTemplate(emptyList())
+      assertThat(text).contains("has no exercise catalog")
+      assertThat(Json.parseToJsonElement(text).jsonObject.keys).containsExactly("type", "version", "name", "instructions")
+      assertThat(text).doesNotContain("the catalog's")
+    }
+
+    @Test
+    fun `an untouched guide-only template asks for days`() {
+      assertThat(PlanJson.decode(PlanJson.encodeTemplate(emptyList())))
+        .isEqualTo(PlanJsonResult.Invalid("That template has no days yet. Add days, then import it."))
     }
 
     @Test
@@ -76,6 +95,18 @@ class PlanJsonTest {
     fun `an untouched template asks for days`() {
       assertThat(PlanJson.decode(PlanJson.encodeTemplate(exercises)))
         .isEqualTo(PlanJsonResult.Invalid("That template has no days yet. Add days, then import it."))
+    }
+
+    @Test
+    fun `keeps the catalog's ids for matching`() {
+      val result = PlanJson.decode(
+        """
+        {"type": "plan", "version": 1, "name": "A",
+         "exercises": [{"exercise": "Legs_Squat"}, {"exercise": "Chest_Dips"}],
+         "days": [{"exercises": [{"exercise": "Legs_Squat"}]}]}
+        """.trimIndent()
+      )
+      assertThat((result as PlanJsonResult.Plan).plan.exerciseCatalog).containsExactly("Legs_Squat", "Chest_Dips")
     }
 
     @Test

@@ -47,16 +47,13 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
     exportingDay = null
     currentPlan?.let { if (uri != null && day != null) model.exportDay(it, day, uri) }
   }
-  val createTemplate = rememberLauncherForActivityResult(
-    ActivityResultContracts.CreateDocument("application/json")
-  ) { uri -> uri?.let(model::exportTemplate) }
   val openPlan = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     uri?.let(model::importPlan)
   }
   val openDay = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     currentPlan?.let { if (uri != null) model.importDay(it, uri) }
   }
-  return remember(createPlan, createDay, createTemplate, openPlan, openDay) {
+  return remember(createPlan, createDay, openPlan, openDay) {
     PlanJsonLaunchers(
       exportPlan = { currentPlan?.let { createPlan.launch(fileName(it.workout)) } },
       exportDay = { day ->
@@ -67,7 +64,7 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
       },
       importPlan = { openPlan.launch(importTypes) },
       importDay = { openDay.launch(importTypes) },
-      exportTemplate = { createTemplate.launch(fileName("Refitted exercise template")) },
+      exportTemplate = model::chooseTemplateExercises,
     )
   }
 }
@@ -82,6 +79,15 @@ fun PlanJsonDialogs(
   onExported: (message: String) -> Unit,
 ) {
   val status by model.status.collectAsStateWithLifecycle()
+  // The file picker returns only a uri, so the exercises picked for the template wait here.
+  var templateExerciseIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
+  val createTemplate = rememberLauncherForActivityResult(
+    ActivityResultContracts.CreateDocument("application/json")
+  ) { uri ->
+    val exerciseIds = templateExerciseIds
+    templateExerciseIds = null
+    if (uri != null && exerciseIds != null) model.exportTemplate(exerciseIds.toSet(), uri)
+  }
   when (val current = status) {
     Status.Idle -> {}
     Status.InProgress -> AlertDialog(
@@ -95,6 +101,17 @@ fun PlanJsonDialogs(
       // TODO localize
       confirmButton = { Button(model::dismiss) { Text("OK") } },
     )
+    is Status.TemplateExercisesNeeded -> ExportTemplateDialog(
+      plans = current.plans,
+      onDismissRequest = model::dismiss,
+      onExport = { exerciseIds ->
+        templateExerciseIds = exerciseIds.toList()
+        model.dismiss()
+        createTemplate.launch(
+          fileName(if (exerciseIds.isEmpty()) "Refitted plan format guide" else "Refitted exercise template")
+        )
+      },
+    )
     is Status.NameNeeded -> ImportPlanNameDialog(
       suggestedName = current.suggestedName,
       errorMessage = current.error,
@@ -106,6 +123,7 @@ fun PlanJsonDialogs(
       position = current.matches.size + 1,
       count = current.unknown.size,
       available = current.available,
+      preferred = current.preferred,
       onChoose = model::chooseMatch,
       onBack = if (current.matches.isEmpty()) null else model::previousMatch,
       onDismissRequest = model::dismiss,

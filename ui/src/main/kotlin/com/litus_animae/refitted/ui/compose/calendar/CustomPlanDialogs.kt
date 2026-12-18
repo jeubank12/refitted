@@ -9,18 +9,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.litus_animae.refitted.data.models.ExerciseMatcher
 import com.litus_animae.refitted.data.models.Exercise
+import com.litus_animae.refitted.data.models.PlanKind
+import com.litus_animae.refitted.ui.models.PlanJsonViewModel.PlanExercises
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.remember
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.lazy.items
@@ -120,7 +129,8 @@ fun ImportPlanNameDialog(
 
 /**
  * Picks an available exercise to stand in for [unknownId], one the imported file names but the
- * user's plans don't offer. Likely matches come first; [onBack] returns to the previous one.
+ * user's plans don't offer. Exercises from the file's own catalog ([preferred]) come first, then
+ * likely matches; [onBack] returns to the previous one.
  */
 @Composable
 fun MatchExerciseDialog(
@@ -128,12 +138,15 @@ fun MatchExerciseDialog(
   position: Int,
   count: Int,
   available: List<Exercise>,
+  preferred: Set<String> = emptySet(),
   onChoose: (Exercise) -> Unit,
   onBack: (() -> Unit)?,
   onDismissRequest: () -> Unit
 ) {
   var query by rememberSaveable(unknownId) { mutableStateOf("") }
-  val ranked = remember(unknownId, available) { ExerciseMatcher.suggestions(unknownId, available) }
+  val ranked = remember(unknownId, available, preferred) {
+    ExerciseMatcher.suggestions(unknownId, available, preferred)
+  }
   val shown = remember(ranked, query) {
     if (query.isBlank()) ranked else ranked.filter { it.id.contains(query.trim(), ignoreCase = true) }
   }
@@ -168,8 +181,11 @@ fun MatchExerciseDialog(
             ) {
               Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.bodyLarge)
               Text(
-                listOfNotNull(exercise.muscleGroup, exercise.description?.takeIf(String::isNotBlank))
-                  .joinToString(" · "),
+                listOfNotNull(
+                  "In the file's list".takeIf { exercise.id in preferred },
+                  exercise.muscleGroup,
+                  exercise.description?.takeIf(String::isNotBlank)
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -291,6 +307,122 @@ fun DeletePlanConfirmDialog(
       ) {
         // TODO localize
         Text("Delete")
+      }
+    },
+    dismissButton = { DialogCancelButton(onDismissRequest) }
+  )
+}
+
+/**
+ * Picks the exercises an exported exercise template lists, grouped by the server plan they come
+ * from, libraries first. A search shows matches from every plan. Picking none exports the plan
+ * format guide alone.
+ */
+@Composable
+fun ExportTemplateDialog(
+  plans: List<PlanExercises>,
+  onDismissRequest: () -> Unit,
+  onExport: (exerciseIds: Set<String>) -> Unit
+) {
+  var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
+  var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
+  var query by rememberSaveable { mutableStateOf("") }
+  val firstProgram = plans.firstOrNull { it.plan.kind == PlanKind.PROGRAM }?.plan
+  val searching = query.isNotBlank()
+  val shown = remember(plans, query) {
+    if (!searching) plans
+    else plans.map { section ->
+      section.copy(exercises = section.exercises.filter { it.id.contains(query.trim(), ignoreCase = true) })
+    }.filter { it.exercises.isNotEmpty() }
+  }
+  AlertDialog(
+    onDismissRequest = onDismissRequest,
+    // TODO localize
+    title = { Text("Export exercise template") },
+    text = {
+      Column {
+        Text(
+          "Pick the exercises the template lists. Pick none to export just the plan format guide; you'll match each exercise by hand when you import.",
+          style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(Modifier.height(12.dp))
+        TextField(
+          value = query,
+          onValueChange = { query = it },
+          label = { Text("Search") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(Modifier.height(320.dp)) {
+          shown.forEach { section ->
+            val workout = section.plan.workout
+            val isExpanded = searching || workout in expanded
+            item(key = "plan:$workout") {
+              if (section.plan == firstProgram && section != shown.first()) HorizontalDivider()
+              val pickedHere = section.exercises.count { it.id in picked }
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clickable(enabled = !searching) {
+                    expanded = if (workout in expanded) expanded - workout else expanded + workout
+                  }
+                  .padding(vertical = 10.dp)
+              ) {
+                Text(
+                  workout,
+                  style = MaterialTheme.typography.titleSmall,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f)
+                )
+                if (pickedHere > 0) {
+                  Text(
+                    "$pickedHere picked",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                  )
+                }
+                if (!searching) {
+                  Icon(if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
+                }
+              }
+            }
+            if (isExpanded) {
+              items(section.exercises, key = { "$workout:${it.id}" }) { exercise ->
+                val checked = exercise.id in picked
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(checked, role = Role.Checkbox) { isChecked ->
+                      picked = if (isChecked) picked + exercise.id else picked - exercise.id
+                    }
+                    .padding(vertical = 4.dp)
+                ) {
+                  Checkbox(checked = checked, onCheckedChange = null)
+                  Spacer(Modifier.width(12.dp))
+                  Column {
+                    Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.bodyLarge)
+                    exercise.muscleGroup?.let {
+                      Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    confirmButton = {
+      Button(onClick = { onExport(picked.toSet()) }) {
+        Text(if (picked.isEmpty()) "Export guide only" else "Export ${picked.size}")
       }
     },
     dismissButton = { DialogCancelButton(onDismissRequest) }

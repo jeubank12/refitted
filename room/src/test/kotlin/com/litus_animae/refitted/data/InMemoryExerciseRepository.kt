@@ -88,4 +88,8 @@ class InMemoryExerciseRepository(
     override suspend fun availableExercises(): List<Exercise> {
         TODO("Not yet implemented")
     }
+
+    override suspend fun exercisesInPlans(workouts: Collection<String>): List<Exercise> {
+        TODO("Not yet implemented")
+    }
 }

@@ -10,6 +10,7 @@ import com.litus_animae.refitted.data.json.PlanJson
 import com.litus_animae.refitted.data.models.DayTemplate
 import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.PlanKind
 import com.litus_animae.refitted.data.models.PlanTemplate
 import com.litus_animae.refitted.data.models.WorkoutPlan
 import com.litus_animae.refitted.ui.models.PlanJsonViewModel.Status
@@ -110,28 +111,54 @@ class PlanJsonViewModelTest {
       assertThat(written.toString()).isEqualTo(PlanJson.encode(day))
     }
 
+    private val gym = WorkoutPlan("Gym", kind = PlanKind.EQUIPMENT)
+    private val program = WorkoutPlan("A Program")
+
     @Test
-    fun `writes the available exercises as a template`() = test {
+    fun `offers each server plan's exercises for the template, libraries first`() = test {
+      every { repo.accessibleWorkouts } returns flowOf(listOf(program, gym, WorkoutPlan("Empty")))
+      coEvery { exerciseRepo.exercisesInPlans(listOf("Gym")) } returns listOf(squat)
+      coEvery { exerciseRepo.exercisesInPlans(listOf("A Program")) } returns listOf(pushUps)
+      coEvery { exerciseRepo.exercisesInPlans(listOf("Empty")) } returns emptyList()
+
+      subject.chooseTemplateExercises()
+
+      assertThat(settled()).isEqualTo(
+        Status.TemplateExercisesNeeded(
+          listOf(PlanJsonViewModel.PlanExercises(gym, listOf(squat)), PlanJsonViewModel.PlanExercises(program, listOf(pushUps)))
+        )
+      )
+    }
+
+    @Test
+    fun `writes the chosen exercises as a template`() = test {
       val written = ByteArrayOutputStream()
       every { contentResolver.openOutputStream(uri) } returns written
-      val exercises = listOf(Exercise("Gym", "Legs_Squat", "Sit back"))
-      coEvery { exerciseRepo.availableExercises() } returns exercises
 
-      subject.exportTemplate(uri)
+      subject.exportTemplate(setOf("Legs_Squat"), uri)
 
       assertThat(settled()).isEqualTo(Status.Exported("Exercise template exported."))
-      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(exercises))
+      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(listOf(squat)))
+    }
+
+    @Test
+    fun `writes the guide alone when no plan is chosen`() = test {
+      val written = ByteArrayOutputStream()
+      every { contentResolver.openOutputStream(uri) } returns written
+      subject.exportTemplate(emptySet(), uri)
+
+      assertThat(settled()).isEqualTo(Status.Exported("Plan format guide exported."))
+      assertThat(written.toString()).isEqualTo(PlanJson.encodeTemplate(emptyList()))
+      coVerify(exactly = 0) { exerciseRepo.availableExercises() }
     }
 
     @Test
     fun `refuses an empty template and removes the file`() = test {
       every { contentResolver.openOutputStream(uri) } returns ByteArrayOutputStream()
-      coEvery { exerciseRepo.availableExercises() } returns emptyList()
-
-      subject.exportTemplate(uri)
+      subject.exportTemplate(setOf("Core_Plank"), uri)
 
       assertThat(settled()).isEqualTo(
-        Status.Notice("Export failed: No exercises are available yet. Go online and refresh the plan list.")
+        Status.Notice("Export failed: Those exercises aren't available. Go online and try again.")
       )
       verify { DocumentsContract.deleteDocument(contentResolver, uri) }
     }
@@ -281,6 +308,21 @@ class PlanJsonViewModelTest {
       assertThat(asked.unknown).containsExactly("Chest_Push-up", "Legs_Lunge").inOrder()
       assertThat(asked.current).isEqualTo("Chest_Push-up")
       coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
+    }
+
+    @Test
+    fun `offers the file's own catalog first`() = test {
+      opening(
+        """
+        {"type": "plan", "version": 1, "name": "A",
+         "exercises": [{"exercise": "Chest_Push Ups"}],
+         "days": [{"exercises": [{"exercise": "Chest_Push-up"}]}]}
+        """.trimIndent()
+      )
+
+      subject.importPlan(uri)
+
+      assertThat((settled() as Status.MatchNeeded).preferred).containsExactly("Chest_Push Ups")
     }
 
     @Test
