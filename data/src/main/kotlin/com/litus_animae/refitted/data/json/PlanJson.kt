@@ -3,6 +3,7 @@ package com.litus_animae.refitted.data.json
 import com.litus_animae.refitted.data.models.DayTemplate
 import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.ExerciseTemplate
+import com.litus_animae.refitted.data.models.MuscleGroup
 import com.litus_animae.refitted.data.models.PlanTemplate
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -52,12 +53,13 @@ object PlanJson {
 
   /**
    * A plan file to fill in outside the app: [exercises] as the catalog and no days yet. The name is
-   * blank, so import asks for one.
+   * blank, so import asks for one. With no [exercises] it's the guide alone, for ids matched by hand
+   * on import.
    */
   fun encodeTemplate(exercises: List<Exercise>): String = json.encodeToString<FileDto>(
     PlanFileDto(
       name = "",
-      instructions = templateInstructions,
+      instructions = templateInstructions(hasCatalog = exercises.isNotEmpty()),
       exercises = exercises.distinctBy { it.id }
         .map { CatalogEntryDto(it.id, it.description?.takeIf(String::isNotBlank)) }
     )
@@ -82,21 +84,20 @@ object PlanJson {
     ]
   """.trimIndent()
 
-  internal val templateInstructions = """
+  internal fun templateInstructions(hasCatalog: Boolean): String = """
     HOW TO WRITE A REFITTED PLAN
     Fill in this file, then open Refitted and use Import a plan.
 
     THE FILE
     - Keep "type" and "version" as they are. Set "name" (shown in the plan list) and, if you like, "description".
-    - "exercises" is the catalog: the only exercises a plan may use. Every "exercise" in "days" must be one of its ids, copied exactly. Never invent an id; Refitted does not create exercises from a file. If nothing in the catalog fits, use the closest id and say what to change in "note". An id that isn't in the catalog stops the import until the user matches it to a catalog exercise by hand.
-    - "days" is the plan in order: the first entry is Day 1. Leave "instructions" and "exercises" in place; they're ignored on import, except that a day's exercise with no "description" takes the catalog's.
+    <catalog-rules>
 
     DAYS
     - A workout day is {"exercises": [...]}. A rest day is {"rest": true} with no exercises.
     - Whether the plan follows calendar dates is the user's choice in the app, not part of the file. Following the calendar, Day 1 falls on the start date and each entry is one date, rest days included. Not following it, the plan is a sequence: the next workout is the first day after the last one done, rest days are skipped, and dates don't matter. A repeating pattern (A/B, push/pull/legs) is written out day by day for as long as the plan runs.
 
     EXERCISE KEYS (only "exercise" is required)
-    - "exercise": an id from the catalog.
+    - "exercise": <exercise-key>
     - "step": the exercise's place in the day: "1", "2", "3"... Exercises without a step go after the numbered ones, in file order. Each step may appear once per day.
     - "sets": how many sets. -1 (the default) makes it a challenge: do "reps" total reps in as many sets as it takes, and the app counts down the reps left.
     - "reps": target reps per set. -1 (the default) means as many as possible (shown as MAX). If "sets" and "reps" are both -1 and neither "repsSequence" nor "toFailure" is set, the app shows "Target not set yet".
@@ -107,7 +108,7 @@ object PlanJson {
     - "rest": seconds of rest. Completing a set starts a rest countdown of this length; 0 means no rest timer. Default 90.
     - "timeLimit" with "timeLimitUnit": adds an exercise timer, a button reading "Start 1:00 exercise timer" that counts down the work time. "timeLimitUnit" must be "seconds" or "minutes"; without it no timer shows. The user starts and stops the timer by hand, and it neither logs a set nor starts the rest timer. Pair it with "rest": 0 when the time limit is the whole exercise.
     - "note": shown with the exercise: form cues, tempo, which side, how heavy, or a scheme the keys can't express.
-    - "description": leave it out to use the catalog's.
+    - "description": <description-key>
 
     SUPERSETS AND ALTERNATES
     - Superset: give the exercises the same first number and a second number for their order, like "2.1", "2.2", "2.3". After each set the app moves to the next exercise in the group, then back to the first, until every set is done. Give all but the last a "rest" of 0 so the rest comes once per round.
@@ -118,14 +119,44 @@ object PlanJson {
     - Work for time: "timeLimit" and "timeLimitUnit" with "reps": -1 and "rest": 0; the user runs the timer, then logs the reps done.
     - There is no repeating interval timer yet (EMOM, Tabata, work/rest rounds). Write each round's work as sets with a "timeLimit" and the round's rest as "rest", and spell the scheme out in "note".
 
-    EXAMPLE (use real ids from "exercises" in place of <id>)
+    EXAMPLE (<example-ids> in place of <id>)
     <example>
 
     BEFORE IMPORTING, CHECK
-    - Every "exercise" is a catalog id, copied exactly, so the import goes straight through. Any other id still imports, but only after the user matches it by hand, and it must look like "MuscleGroup_Name" or the file is refused.
+    - <check-ids>
     - No step appears twice in a day, and rest days list no exercises.
     - The file is valid JSON (no comments, no trailing commas).
-  """.trimIndent().replace("<example>", templateExampleDays)
+  """.trimIndent()
+    .replace("<catalog-rules>", if (hasCatalog) catalogRules else noCatalogRules)
+    .replace("<exercise-key>", if (hasCatalog) "an id from the catalog." else "a \"MuscleGroup_Name\" id (see THE FILE).")
+    .replace(
+      "<description-key>",
+      if (hasCatalog) "leave it out to use the catalog's."
+      else "how to do the exercise. The matched exercise's own instructions replace it when it has some."
+    )
+    .replace("<example-ids>", if (hasCatalog) "use real ids from \"exercises\"" else "write \"MuscleGroup_Name\" ids")
+    .replace(
+      "<check-ids>",
+      if (hasCatalog) {
+        "Every \"exercise\" is a catalog id, copied exactly, so the import goes straight through. Any other id " +
+          "still imports, but only after the user matches it by hand, and it must look like \"MuscleGroup_Name\" " +
+          "or the file is refused."
+      } else {
+        "Every \"exercise\" looks like \"MuscleGroup_Name\", or the file is refused. The same exercise uses the " +
+          "same id everywhere, so the user matches it only once."
+      }
+    )
+    .replace("<example>", templateExampleDays)
+
+  private val catalogRules = """
+    - "exercises" is the catalog: the only exercises a plan may use. Every "exercise" in "days" must be one of its ids, copied exactly. Never invent an id; Refitted does not create exercises from a file. If nothing in the catalog fits, use the closest id and say what to change in "note". An id that isn't in the catalog stops the import until the user matches it to a catalog exercise by hand.
+    - "days" is the plan in order: the first entry is Day 1. Leave "instructions" and "exercises" in place; they're ignored on import, except that a day's exercise with no "description" takes the catalog's.
+  """.trimIndent()
+
+  private val noCatalogRules = """
+    - This file has no exercise catalog. Refitted does not create exercises from a file: on import, the user matches each "exercise" id that isn't already one of the app's exercises to one by hand. If the user gave you exercise ids, use those exactly. Otherwise write "MuscleGroup_Name" with a plain, common name, like "Quads_Barbell Back Squat". MuscleGroup is one of: ${MuscleGroup.entries.joinToString { it.prefixes.first() }}, or Compound for full-body moves.
+    - "days" is the plan in order: the first entry is Day 1. Leave "instructions" in place; it's ignored on import.
+  """.trimIndent()
 
   fun decode(text: String): PlanJsonResult {
     val root = try {
@@ -154,7 +185,7 @@ object PlanJson {
     return try {
       when (file) {
         is PlanFileDto -> {
-          if (file.days.isEmpty() && file.exercises.isNotEmpty()) {
+          if (file.days.isEmpty() && (file.exercises.isNotEmpty() || file.instructions != null)) {
             return PlanJsonResult.Invalid("That template has no days yet. Add days, then import it.")
           }
           val catalog = file.exercises.associate { it.exercise to it.description?.takeIf(String::isNotBlank) }
