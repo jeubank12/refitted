@@ -22,6 +22,15 @@ class ExerciseMatcherTest {
   }
 
   @Test
+  fun `ranks the file's catalog exercises first, closest of them first`() {
+    val ranked = ExerciseMatcher.suggestions(
+      "Chest_Push-up", available, preferred = setOf("Tricep_Dips", "Chest_Bench Press")
+    )
+    assertThat(ranked.map { it.id })
+      .containsExactly("Chest_Bench Press", "Tricep_Dips", "Chest_Push Ups", "Quads_Leg Press").inOrder()
+  }
+
+  @Test
   fun `keeps every exercise in the suggestions`() {
     assertThat(ExerciseMatcher.suggestions("Core_Plank", available)).hasSize(available.size)
   }

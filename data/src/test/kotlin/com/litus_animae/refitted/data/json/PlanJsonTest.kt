@@ -98,6 +98,18 @@ class PlanJsonTest {
     }
 
     @Test
+    fun `keeps the catalog's ids for matching`() {
+      val result = PlanJson.decode(
+        """
+        {"type": "plan", "version": 1, "name": "A",
+         "exercises": [{"exercise": "Legs_Squat"}, {"exercise": "Chest_Dips"}],
+         "days": [{"exercises": [{"exercise": "Legs_Squat"}]}]}
+        """.trimIndent()
+      )
+      assertThat((result as PlanJsonResult.Plan).plan.exerciseCatalog).containsExactly("Legs_Squat", "Chest_Dips")
+    }
+
+    @Test
     fun `days take a missing description from the catalog`() {
       val result = PlanJson.decode(
         """

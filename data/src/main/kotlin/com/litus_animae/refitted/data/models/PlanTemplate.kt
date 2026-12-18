@@ -3,11 +3,13 @@ package com.litus_animae.refitted.data.models
 /**
  * A custom plan's structure, detached from any one install's state (start date, completions,
  * set records) - what plan export/import carries. Day numbers are positions in [days], 1-based.
+ * [exerciseCatalog] is the exercise ids an imported file's catalog offered its writer, if any.
  */
 data class PlanTemplate(
   val name: String,
   val description: String,
-  val days: List<DayTemplate>
+  val days: List<DayTemplate>,
+  val exerciseCatalog: Set<String> = emptySet()
 )
 
 data class DayTemplate(

@@ -2,16 +2,21 @@ package com.litus_animae.refitted.data.models
 
 /**
  * Ranks available exercises as likely matches for an exercise id that isn't one of them (e.g. from
- * a hand- or AI-written plan file), by shared name words, then by muscle group.
+ * a hand- or AI-written plan file), by shared name words, then by muscle group. Exercises in
+ * [preferred] (the file's own catalog) all come before the rest.
  */
 object ExerciseMatcher {
-  fun suggestions(id: String, available: List<Exercise>): List<Exercise> {
+  fun suggestions(id: String, available: List<Exercise>, preferred: Set<String> = emptySet()): List<Exercise> {
     val wanted = Exercise("", id)
     val words = words(wanted.name ?: id)
     val group = wanted.muscleGroup?.let { MuscleGroup.ofPrefix(it) }
     return available
       .map { it to score(words, group, it) }
-      .sortedWith(compareByDescending<Pair<Exercise, Double>> { it.second }.thenBy { it.first.id })
+      .sortedWith(
+        compareByDescending<Pair<Exercise, Double>> { it.first.id in preferred }
+          .thenByDescending { it.second }
+          .thenBy { it.first.id }
+      )
       .map { it.first }
   }
 

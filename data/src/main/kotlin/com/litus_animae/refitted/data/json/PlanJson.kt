@@ -193,7 +193,8 @@ object PlanJson {
             PlanTemplate(
               name = file.name.trim(),
               description = file.description,
-              days = file.days.mapIndexed { index, day -> day.toDomain("Day ${index + 1}", catalog) }
+              days = file.days.mapIndexed { index, day -> day.toDomain("Day ${index + 1}", catalog) },
+              exerciseCatalog = catalog.keys
             )
           )
         }
