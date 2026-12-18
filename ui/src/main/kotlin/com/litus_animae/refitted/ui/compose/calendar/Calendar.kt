@@ -265,8 +265,8 @@ fun WorkoutCalendar(
                   Box(Modifier.fillMaxSize())
                 } else {
                   CalendarDayCell(
-                    cellDate.dayOfMonth,
-                    workoutDay,
+                    "${cellDate.dayOfMonth}",
+                    if (isRestDay) "rest" else "day $workoutDay",
                     DayProperties(
                       isCompletedDay = aligned && isDayComplete(
                         workoutDay,
@@ -748,7 +748,7 @@ fun PreviewCalendarDayButton(
   @PreviewParameter(DayPropertiesPreviewParameterProvider::class) properties: DayProperties
 ) {
   RefittedTheme(darkTheme = true) {
-    CalendarDayCell(1, 1, properties)
+    CalendarDayCell("1", if (properties.isRestDay) "rest" else "day 1", properties)
   }
 }
 
@@ -766,9 +766,9 @@ private fun OutOfRangeDayCell(dayOfMonth: Int, isToday: Boolean = false) {
 }
 
 @Composable
-private fun CalendarDayCell(
-  dayOfMonth: Int,
-  workoutDay: Int,
+internal fun CalendarDayCell(
+  title: String,
+  subtitle: String,
   properties: DayProperties,
   selected: Boolean = false,
   markedForDelete: Boolean = false,
@@ -824,13 +824,13 @@ private fun CalendarDayCell(
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
       Text(
-        "$dayOfMonth",
+        title,
         fontSize = 14.sp,
         color = if (isToday) ExtendedTheme.colors.goodAttention.color else contentColor,
         fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
       )
       Text(
-        if (properties.isRestDay) "rest" else "day $workoutDay",
+        subtitle,
         fontSize = 9.sp,
         modifier = Modifier.alpha(0.8f)
       )
