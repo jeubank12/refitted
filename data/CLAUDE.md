@@ -25,6 +25,8 @@ Pure Kotlin domain layer defining business models and repository interfaces with
 - `json/PlanJson.kt` - Encodes/decodes plan and day JSON files (kotlinx.serialization). The `@Serializable`
   DTOs are private to the file, so no other module needs the serialization dependency; bump `VERSION`
   only for a change an older app can't read (new optional keys are already ignored by older readers)
+  The exercise template carries a builder's guide (`templateInstructions`): explain any new exercise key
+  there, since a test fails on an undocumented one, and keep its example importable
 - `repository/ExerciseRepository.kt` - Exercise data operations interface
 - `repository/WorkoutPlanRepository.kt` - Workout plan operations interface
 - `repository/SavedStateRepository.kt` - State persistence interface

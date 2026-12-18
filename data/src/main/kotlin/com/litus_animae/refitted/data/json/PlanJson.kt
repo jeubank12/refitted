@@ -9,6 +9,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -56,18 +57,75 @@ object PlanJson {
   fun encodeTemplate(exercises: List<Exercise>): String = json.encodeToString<FileDto>(
     PlanFileDto(
       name = "",
-      instructions = TEMPLATE_INSTRUCTIONS,
+      instructions = templateInstructions,
       exercises = exercises.distinctBy { it.id }
         .map { CatalogEntryDto(it.id, it.description?.takeIf(String::isNotBlank)) }
     )
   )
 
-  private const val TEMPLATE_INSTRUCTIONS =
-    "Give the plan a \"name\" and write its \"days\" using only the ids in \"exercises\". Each day lists exercises with " +
-      "\"exercise\" (an id), and optionally \"sets\", \"reps\", \"rest\" (seconds), \"note\" and " +
-      "\"step\" (\"1\", \"2\", ... or \"2.a\" for an alternate). A day of {\"rest\": true} is a " +
-      "rest day. Example: \"days\": [{\"exercises\": [{\"exercise\": \"<id>\", \"sets\": 3, " +
-      "\"reps\": 10}]}, {\"rest\": true}]. Then import the file in Refitted with Import a plan."
+  internal val exerciseKeys: List<String> get() = ExerciseDto.serializer().descriptor.elementNames.toList()
+
+  /** The "days" of the guide's example, kept valid so the guide never teaches a broken file. */
+  internal val templateExampleDays = """
+    "days": [
+      {"exercises": [
+        {"exercise": "<id>", "step": "1", "sets": 4, "reps": 8, "repsRange": 4, "rest": 120},
+        {"exercise": "<id>", "step": "1.a", "sets": 4, "reps": 8, "repsRange": 4, "rest": 120},
+        {"exercise": "<id>", "step": "2.1", "sets": 3, "reps": 12, "rest": 0},
+        {"exercise": "<id>", "step": "2.2", "sets": 3, "reps": 12, "rest": 90},
+        {"exercise": "<id>", "step": "3", "sets": 3, "repsSequence": [12, 10, 8], "rest": 90},
+        {"exercise": "<id>", "step": "4", "sets": -1, "reps": 50, "rest": 60, "note": "50 total reps, as few sets as you can"},
+        {"exercise": "<id>", "step": "5", "sets": 1, "reps": -1, "rest": 0, "timeLimit": 60, "timeLimitUnit": "seconds", "note": "As many reps as you can in one minute"},
+        {"exercise": "<id>", "step": "6", "sets": 3, "reps": 45, "repsUnit": "seconds", "rest": 30}
+      ]},
+      {"rest": true}
+    ]
+  """.trimIndent()
+
+  internal val templateInstructions = """
+    HOW TO WRITE A REFITTED PLAN
+    Fill in this file, then open Refitted and use Import a plan.
+
+    THE FILE
+    - Keep "type" and "version" as they are. Set "name" (shown in the plan list) and, if you like, "description".
+    - "exercises" is the catalog: the only exercises a plan may use. Every "exercise" in "days" must be one of its ids, copied exactly. Never invent an id; Refitted does not create exercises from a file. If nothing in the catalog fits, use the closest id and say what to change in "note". An id that isn't in the catalog stops the import until the user matches it to a catalog exercise by hand.
+    - "days" is the plan in order: the first entry is Day 1. Leave "instructions" and "exercises" in place; they're ignored on import, except that a day's exercise with no "description" takes the catalog's.
+
+    DAYS
+    - A workout day is {"exercises": [...]}. A rest day is {"rest": true} with no exercises.
+    - Whether the plan follows calendar dates is the user's choice in the app, not part of the file. Following the calendar, Day 1 falls on the start date and each entry is one date, rest days included. Not following it, the plan is a sequence: the next workout is the first day after the last one done, rest days are skipped, and dates don't matter. A repeating pattern (A/B, push/pull/legs) is written out day by day for as long as the plan runs.
+
+    EXERCISE KEYS (only "exercise" is required)
+    - "exercise": an id from the catalog.
+    - "step": the exercise's place in the day: "1", "2", "3"... Exercises without a step go after the numbered ones, in file order. Each step may appear once per day.
+    - "sets": how many sets. -1 (the default) makes it a challenge: do "reps" total reps in as many sets as it takes, and the app counts down the reps left.
+    - "reps": target reps per set. -1 (the default) means as many as possible (shown as MAX). If "sets" and "reps" are both -1 and neither "repsSequence" nor "toFailure" is set, the app shows "Target not set yet".
+    - "repsRange": widens the target into a range: "reps" 8 with "repsRange" 4 shows 8-12. Default 0.
+    - "repsSequence": a different target for each set, like [12, 10, 8]. It replaces "reps"; sets past the end of the list use its last value. Give "sets" the list's length.
+    - "toFailure": true marks every set as to failure. Default false.
+    - "repsUnit": renames what is counted, such as "seconds" for a hold or "meters" for a carry. The user logs that number in place of reps. Default blank, meaning reps.
+    - "rest": seconds of rest. Completing a set starts a rest countdown of this length; 0 means no rest timer. Default 90.
+    - "timeLimit" with "timeLimitUnit": adds an exercise timer, a button reading "Start 1:00 exercise timer" that counts down the work time. "timeLimitUnit" must be "seconds" or "minutes"; without it no timer shows. The user starts and stops the timer by hand, and it neither logs a set nor starts the rest timer. Pair it with "rest": 0 when the time limit is the whole exercise.
+    - "note": shown with the exercise: form cues, tempo, which side, how heavy, or a scheme the keys can't express.
+    - "description": leave it out to use the catalog's.
+
+    SUPERSETS AND ALTERNATES
+    - Superset: give the exercises the same first number and a second number for their order, like "2.1", "2.2", "2.3". After each set the app moves to the next exercise in the group, then back to the first, until every set is done. Give all but the last a "rest" of 0 so the rest comes once per round.
+    - Alternate: the same step with a letter added, so "3", "3.a" and "3.b" are three choices for step 3 ("2.1.a" inside a superset). The user does one of them, can switch in the app, and the app remembers their last pick. Each alternate has its own sets, reps and rest.
+
+    TIMED WORK TODAY
+    - A timed hold: "repsUnit": "seconds" and "reps" the hold's length; the user logs the seconds held.
+    - Work for time: "timeLimit" and "timeLimitUnit" with "reps": -1 and "rest": 0; the user runs the timer, then logs the reps done.
+    - There is no repeating interval timer yet (EMOM, Tabata, work/rest rounds). Write each round's work as sets with a "timeLimit" and the round's rest as "rest", and spell the scheme out in "note".
+
+    EXAMPLE (use real ids from "exercises" in place of <id>)
+    <example>
+
+    BEFORE IMPORTING, CHECK
+    - Every "exercise" is a catalog id, copied exactly, so the import goes straight through. Any other id still imports, but only after the user matches it by hand, and it must look like "MuscleGroup_Name" or the file is refused.
+    - No step appears twice in a day, and rest days list no exercises.
+    - The file is valid JSON (no comments, no trailing commas).
+  """.trimIndent().replace("<example>", templateExampleDays)
 
   fun decode(text: String): PlanJsonResult {
     val root = try {
