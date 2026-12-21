@@ -87,6 +87,7 @@ object PlanJson {
   internal fun templateInstructions(hasCatalog: Boolean): String = """
     HOW TO WRITE A REFITTED PLAN
     Fill in this file, then open Refitted and use Import a plan.
+    To add one day to a custom plan instead, write just that day in "days" and use Import day in that plan's menu.
 
     THE FILE
     - Keep "type" and "version" as they are. Set "name" (shown in the plan list) and, if you like, "description".
