@@ -101,8 +101,8 @@ interface WorkoutPlanRepository {
   suspend fun importCustomPlan(template: PlanTemplate, name: String): Result<WorkoutPlan>
 
   /**
-   * Appends [day] to a custom plan as a new day and returns its day number. An instruction in the
-   * template replaces the plan's existing one for that exercise; a missing one leaves it as is.
+   * Appends [days] to a custom plan, in order, and returns their day numbers. An instruction in the
+   * templates replaces the plan's existing one for that exercise; a missing one leaves it as is.
    */
-  suspend fun importCustomDay(workoutPlan: WorkoutPlan, day: DayTemplate): Int
+  suspend fun importCustomDays(workoutPlan: WorkoutPlan, days: List<DayTemplate>): IntRange
 }

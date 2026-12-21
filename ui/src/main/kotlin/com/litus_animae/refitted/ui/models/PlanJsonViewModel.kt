@@ -225,7 +225,7 @@ class PlanJsonViewModel @Inject constructor(
       importPlanNamed(template, template.name)
     }
     is PendingImport.Day -> {
-      val day = workoutPlanRepo.importCustomDay(pending.plan, pending.day.withMatchedExercises(matches))
+      val day = workoutPlanRepo.importCustomDays(pending.plan, listOf(pending.day.withMatchedExercises(matches))).first
       Status.DayImported(workoutPlanRepo.workoutByName(pending.plan.workout).first() ?: pending.plan, day)
     }
   }

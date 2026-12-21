@@ -237,7 +237,7 @@ class PlanJsonViewModelTest {
 
       assertThat(settled()).isInstanceOf(Status.Notice::class.java)
       coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
-      coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+      coVerify(exactly = 0) { repo.importCustomDays(any(), any()) }
     }
 
     @Test
@@ -269,7 +269,7 @@ class PlanJsonViewModelTest {
     @Test
     fun `appends the day and reports the refreshed plan`() = test {
       opening(PlanJson.encode(day))
-      coEvery { repo.importCustomDay(plan, day) } returns 3
+      coEvery { repo.importCustomDays(plan, listOf(day)) } returns 3..3
       val refreshed = plan.copy(totalDays = 3)
       every { repo.workoutByName("Mine") } returns flowOf(refreshed)
 
@@ -281,7 +281,7 @@ class PlanJsonViewModelTest {
     @Test
     fun `imports a plan file holding a single day as that day`() = test {
       opening(PlanJson.encode(template))
-      coEvery { repo.importCustomDay(plan, day) } returns 3
+      coEvery { repo.importCustomDays(plan, listOf(day)) } returns 3..3
       every { repo.workoutByName("Mine") } returns flowOf(plan)
 
       subject.importDay(plan, uri)
@@ -296,7 +296,7 @@ class PlanJsonViewModelTest {
       subject.importDay(plan, uri)
 
       assertThat(settled()).isInstanceOf(Status.Notice::class.java)
-      coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+      coVerify(exactly = 0) { repo.importCustomDays(any(), any()) }
     }
   }
 
