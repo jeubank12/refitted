@@ -363,6 +363,7 @@ object EffortModel {
     // A skipped warm-up can be the first set of a day, which is where that day's aging is
     // charged - carried forward so it still lands on the next set that does fold in.
     var pendingAgingDays = 0.0
+    var detrainedSessionIndex: Int? = null
 
     // Stagnation tracking (day-grain only - see trackStagnation). stagnationRepsSum/Count are
     // a running average of reps across a streak of sessions whose session-best weight and reps
@@ -411,6 +412,12 @@ object EffortModel {
       var expectedWeight: Double? = null
       var residualScale: Double? = null
 
+      val detrain = if (session.sessionIndex == detrainedSessionIndex) {
+        1.0
+      } else {
+        detrainFactor(session.layoffDays, config)
+      }
+
       if (priorSessionCount >= config.minPriorSessions) {
         val xEff = min(session.x, lastPriorX + maxExtrapolation)
         val den = sumW * sumWxx - sumWx * sumWx
@@ -429,7 +436,7 @@ object EffortModel {
         // The extrapolation clamp above bounds how far the *slope* can run after a gap; this
         // bounds the *level*, which nothing did before - the curve used to freeze where it was
         // left, so coming back from months off read BELOW on every set until it was clawed back.
-        val cHat = shrunk.coerceIn(0.5 * meanY, 1.5 * meanY) * detrainFactor(session.layoffDays, config)
+        val cHat = shrunk.coerceIn(0.5 * meanY, 1.5 * meanY) * detrain
         expectedCapacity = cHat
 
         val fittedResidualScale = if (sumResidualW >= 2.0) sqrt(sumResidualWe2 / sumResidualW) else 0.0
@@ -510,7 +517,17 @@ object EffortModel {
       pendingAgingDays = 0.0
       sumW *= decay; sumWx *= decay; sumWy *= decay; sumWxx *= decay; sumWxy *= decay
       sumResidualW *= decay; sumResidualWe2 *= decay
+
       sumRepsW *= decay; sumRepsWr *= decay
+
+      // Once a comeback day's first working set folds in, the haircut moves into the old history
+      // itself. Left on the prediction, each later set that day would be cut again from a fit
+      // that already holds today's real numbers.
+      if (detrain < 1.0) {
+        sumWy *= detrain; sumWxy *= detrain
+        sumResidualWe2 *= detrain * detrain
+        detrainedSessionIndex = session.sessionIndex
+      }
 
       val x = session.x
       sumW += 1.0

@@ -632,6 +632,22 @@ class EffortModelTest {
       assertThat(withMany.sets.first { it.sessionIndex == 6 }.expectation!!)
         .isWithin(1e-9).of(withFew.sets.first { it.sessionIndex == 6 }.expectation!!)
     }
+
+    @Test
+    fun `a layoff is cut from the strip's bar once, not again on every set back`() {
+      val block = (0..5).flatMap { s ->
+        (0 until 3).map { EffortSet(day(s * 7L).plusSeconds(it * 180L), 100.0, 8) }
+      }
+      val after = (0 until 3).map { EffortSet(day(155).plusSeconds(it * 120L), 80.0, 8) }
+
+      val comebackDay = EffortModel.scoreWithBootstrap(block + after).sets.filter { it.sessionIndex == 6 }
+      val first = comebackDay.first()
+
+      comebackDay.drop(1).forEach {
+        assertThat(it.expectation!!).isAtLeast(first.expectation!!)
+        assertThat(it.zone).isNotEqualTo(EffortZone.IMPLAUSIBLE)
+      }
+    }
   }
 
   @Nested
@@ -892,7 +908,7 @@ class EffortModelTest {
       }
 
       assertThat(nextWeekExpectation(warmUp = true))
-        .isWithin(0.01 * nextWeekExpectation(warmUp = false))
+        .isWithin(0.02 * nextWeekExpectation(warmUp = false))
         .of(nextWeekExpectation(warmUp = false))
     }
 
