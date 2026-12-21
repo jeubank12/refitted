@@ -138,7 +138,7 @@ class PlanJsonViewModel @Inject constructor(
     when (result) {
       is PlanJsonResult.Plan -> checkExercises(PendingImport.Plan(result.plan))
       is PlanJsonResult.Day -> Status.Notice(
-        "That file is a single day. To add it to a plan, open the plan's Edit mode and use Import day."
+        "That file is a single day. To add it to a custom plan, select the plan and use Import day in its ⋮ menu."
       )
       else -> rejected(result)
     }

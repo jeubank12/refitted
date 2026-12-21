@@ -47,7 +47,8 @@ a line when you add an action.
   catalog with the plan format guide, for writing a plan's days outside the app (then Import a plan); picking none writes
   the guide alone; a custom row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
-  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Schedule and reminder**
+  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Import day...** (custom
+  only; appends a day from a JSON file, same as the edit-mode FAB item), **Schedule and reminder**
   (landscape only; opens `WorkoutScheduleDialog`), **Reset workout** (any plan; clears completed
   days by returning the plan to the unaligned start-date picker - set records are kept).
 - *Schedule section* (`WorkoutSchedule.kt`, below the grid/list in portrait and on an unfolded

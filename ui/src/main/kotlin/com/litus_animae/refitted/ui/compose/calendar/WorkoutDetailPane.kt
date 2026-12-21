@@ -185,6 +185,17 @@ fun WorkoutDetailPane(
                     }
                     .padding(start = 5.dp, end = 15.dp)
                     .padding(vertical = 5.dp))
+                // TODO localize
+                Text(
+                  "Import day…",
+                  Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                      onImportDay()
+                      setExpanded(false)
+                    }
+                    .padding(start = 5.dp, end = 15.dp)
+                    .padding(vertical = 5.dp))
               }
               if (wideLayout) {
                 Text(
