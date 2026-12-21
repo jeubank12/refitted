@@ -359,7 +359,9 @@ object EffortModel {
 
     var priorSessionCount = 0
     var lastPriorX = 0.0
-    var runningBest = 0.0
+    var previousDayBest = 0.0
+    var todayBest = 0.0
+    var currentDayIndex: Int? = null
     // A skipped warm-up can be the first set of a day, which is where that day's aging is
     // charged - carried forward so it still lands on the next set that does fold in.
     var pendingAgingDays = 0.0
@@ -493,13 +495,21 @@ object EffortModel {
       // in as if it were a session outcome yanks the recency-weighted line down hard enough to
       // make the very next working set read IMPLAUSIBLE.
       //
-      // "Already shown" ages on the same calendar half-life as the fit itself. An all-time best
-      // never let go: once a layoff or a lighter block put every set under 85% of an old peak,
-      // every set from then on was skipped and the trend froze at that peak for good.
-      runningBest *= 0.5.pow(session.agingDays / config.halfLifeDays)
+      // "Already shown" is the most recent day and today so far, not an all-time best, and the
+      // previous day still ages on the fit's calendar half-life. Measured against an old peak,
+      // a lighter block reads as nothing but warm-ups for as long as the peak takes to age out:
+      // a single heavy set held a month of real sessions out of the fit. Every set of a day
+      // counts toward its best, skipped or not, so a whole lighter day becomes the next bar.
+      if (session.sessionIndex != currentDayIndex) {
+        if (currentDayIndex != null) previousDayBest = todayBest
+        todayBest = 0.0
+        currentDayIndex = session.sessionIndex
+      }
+      previousDayBest *= 0.5.pow(session.agingDays / config.halfLifeDays)
       pendingAgingDays += session.agingDays
-      val isWarmUp = skipWarmUps && sessionValue < config.workingSetFraction * runningBest
-      runningBest = max(runningBest, sessionValue)
+      val alreadyShown = max(previousDayBest, todayBest)
+      val isWarmUp = skipWarmUps && sessionValue < config.workingSetFraction * alreadyShown
+      todayBest = max(todayBest, sessionValue)
       if (isWarmUp) return@forEach
 
       if (trackStagnation) {

@@ -923,6 +923,23 @@ class EffortModelTest {
     }
 
     @Test
+    fun `one heavy day does not turn the weeks after it into warm-ups`() {
+      val heavyDay = listOf(50.0 to 7, 100.0 to 4, 90.0 to 5, 70.0 to 6, 70.0 to 6).mapIndexed { i, (w, r) ->
+        EffortSet(day(0).plusSeconds(i * 100L), w, r)
+      }
+      val lighter = (1..3).flatMap { session ->
+        (0 until 4).map { EffortSet(day(session * 7L).plusSeconds(it * 100L), 35.0, 8) }
+      }
+
+      val lastDay = EffortModel.scoreWithBootstrap(heavyDay + lighter).sets.filter { it.sessionIndex == 3 }
+
+      lastDay.forEach {
+        assertThat(it.zone).isNotEqualTo(EffortZone.BELOW)
+        assertThat(it.expectation!!).isLessThan(1.15 * it.capacity)
+      }
+    }
+
+    @Test
     fun `a warm-up opening a comeback day still ages the history`() {
       fun nextWeekExpectation(warmUp: Boolean): Double {
         val history = (0..3).flatMap { session ->
