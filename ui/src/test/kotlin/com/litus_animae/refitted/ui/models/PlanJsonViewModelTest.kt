@@ -264,7 +264,7 @@ class PlanJsonViewModelTest {
   }
 
   @Nested
-  @DisplayName("importDay")
+  @DisplayName("importDays")
   inner class ImportDay {
     @Test
     fun `appends the day and reports the refreshed plan`() = test {
@@ -273,27 +273,28 @@ class PlanJsonViewModelTest {
       val refreshed = plan.copy(totalDays = 3)
       every { repo.workoutByName("Mine") } returns flowOf(refreshed)
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
-      assertThat(settled()).isEqualTo(Status.DayImported(refreshed, 3))
+      assertThat(settled()).isEqualTo(Status.DaysImported(refreshed, 3..3))
     }
 
     @Test
-    fun `imports a plan file holding a single day as that day`() = test {
-      opening(PlanJson.encode(template))
-      coEvery { repo.importCustomDays(plan, listOf(day)) } returns 3..3
+    fun `appends every day of a plan file`() = test {
+      val rest = DayTemplate(isRest = true, exercises = emptyList())
+      opening(PlanJson.encode(template.copy(days = listOf(day, rest, day))))
+      coEvery { repo.importCustomDays(plan, listOf(day, rest, day)) } returns 3..5
       every { repo.workoutByName("Mine") } returns flowOf(plan)
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
-      assertThat(settled()).isEqualTo(Status.DayImported(plan, 3))
+      assertThat(settled()).isEqualTo(Status.DaysImported(plan, 3..5))
     }
 
     @Test
-    fun `points a plan file with several days at Import a plan instead`() = test {
-      opening(PlanJson.encode(template.copy(days = listOf(day, day))))
+    fun `refuses a plan file with no days`() = test {
+      opening("""{"type": "plan", "version": 1, "name": "Empty"}""")
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
       assertThat(settled()).isInstanceOf(Status.Notice::class.java)
       coVerify(exactly = 0) { repo.importCustomDays(any(), any()) }
@@ -364,9 +365,9 @@ class PlanJsonViewModelTest {
     fun `matches a day file's exercises too`() = test {
       opening(PlanJson.encode(unknownDay))
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
-      assertThat((settled() as Status.MatchNeeded).pending).isEqualTo(PlanJsonViewModel.PendingImport.Day(plan, unknownDay))
+      assertThat((settled() as Status.MatchNeeded).pending).isEqualTo(PlanJsonViewModel.PendingImport.Days(plan, listOf(unknownDay)))
     }
 
     @Test
@@ -377,10 +378,10 @@ class PlanJsonViewModelTest {
           "days": [{"exercises": [{"exercise": "Chest_Push-up", "step": "1"}]}]}"""
       )
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
       val match = settled() as Status.MatchNeeded
-      assertThat(match.pending).isInstanceOf(PlanJsonViewModel.PendingImport.Day::class.java)
+      assertThat(match.pending).isInstanceOf(PlanJsonViewModel.PendingImport.Days::class.java)
       assertThat(match.preferred).containsExactly("Chest_Push Ups")
     }
 

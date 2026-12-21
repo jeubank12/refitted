@@ -47,9 +47,8 @@ a line when you add an action.
   catalog with the plan format guide, for writing a plan's days outside the app (then Import a plan); picking none writes
   the guide alone; a custom row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
-  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Import day...** (custom
-  only; appends a day from a JSON file, same as the edit-mode FAB item; a plan file with a single
-  day, such as a filled-in exercise template, imports as that day), **Schedule and reminder**
+  plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Import days...** (custom
+  only; same as the edit-mode FAB item), **Schedule and reminder**
   (landscape only; opens `WorkoutScheduleDialog`), **Reset workout** (any plan; clears completed
   days by returning the plan to the unaligned start-date picker - set records are kept).
 - *Schedule section* (`WorkoutSchedule.kt`, below the grid/list in portrait and on an unfolded
@@ -65,7 +64,8 @@ a line when you add an action.
 - *Edit mode* (custom plans): tap a day for Edit day / Clear contents / Make or Remove rest day /
   Export day. The FAB menu has **New day**, **Copy from...** (copy mode: tap the source day),
   **Delete days...** (delete mode: check several days, then confirm), **Rest day**, **Import
-  day...** (appends a day from a JSON file). Copy and delete are modes of the same grid, driven by
+  days...** (appends a day file's day, or every day of a plan file such as a filled-in exercise
+  template, after the plan's last day). Copy and delete are modes of the same grid, driven by
   `copyMode`/`deleteMode` in `calendar/Main.kt`.
 - JSON export/import of plans and days goes through `PlanJsonViewModel` and `calendar/PlanJson.kt`
   (file pickers and status dialogs); the format is `:data`'s `json/PlanJson.kt`. Exports carry

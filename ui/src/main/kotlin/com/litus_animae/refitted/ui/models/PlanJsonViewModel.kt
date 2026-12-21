@@ -71,18 +71,18 @@ class PlanJsonViewModel @Inject constructor(
       val preferred: Set<String>
         get() = when (pending) {
           is PendingImport.Plan -> pending.template.exerciseCatalog
-          is PendingImport.Day -> pending.catalog
+          is PendingImport.Days -> pending.catalog
         }
     }
     data class PlanImported(val plan: WorkoutPlan) : Status
-    data class DayImported(val plan: WorkoutPlan, val day: Int) : Status
+    data class DaysImported(val plan: WorkoutPlan, val days: IntRange) : Status
   }
 
   data class PlanExercises(val plan: WorkoutPlan, val exercises: List<Exercise>)
 
   sealed interface PendingImport {
     data class Plan(val template: PlanTemplate) : PendingImport
-    data class Day(val plan: WorkoutPlan, val day: DayTemplate, val catalog: Set<String> = emptySet()) : PendingImport
+    data class Days(val plan: WorkoutPlan, val days: List<DayTemplate>, val catalog: Set<String> = emptySet()) : PendingImport
   }
 
   private var templateCatalog: Map<String, Exercise>? = null
@@ -141,22 +141,19 @@ class PlanJsonViewModel @Inject constructor(
     when (result) {
       is PlanJsonResult.Plan -> checkExercises(PendingImport.Plan(result.plan))
       is PlanJsonResult.Day -> Status.Notice(
-        "That file is a single day. To add it to a custom plan, select the plan and use Import day in its ⋮ menu."
+        "That file is a single day. To add it to a custom plan, select the plan and use Import days in its ⋮ menu."
       )
       else -> rejected(result)
     }
   }
 
-  fun importDay(plan: WorkoutPlan, source: Uri) = import(source) { result ->
+  /** Appends a day file's day, or every day of a plan file (such as a filled-in exercise template), to [plan]. */
+  fun importDays(plan: WorkoutPlan, source: Uri) = import(source) { result ->
     when (result) {
-      is PlanJsonResult.Day -> checkExercises(PendingImport.Day(plan, result.day))
-      // A filled-in exercise template is a plan file, so one holding a single day imports as that day.
-      is PlanJsonResult.Plan -> result.plan.days.singleOrNull()
-        ?.let { checkExercises(PendingImport.Day(plan, it, result.plan.exerciseCatalog)) }
-        ?: Status.Notice(
-          "That file has ${result.plan.days.size} days. Import day adds one, so keep only that day in " +
-            "\"days\", or import the whole file from the plan list with Import a plan."
-        )
+      is PlanJsonResult.Day -> checkExercises(PendingImport.Days(plan, listOf(result.day)))
+      is PlanJsonResult.Plan ->
+        if (result.plan.days.isEmpty()) Status.Notice("That file has no days to add.")
+        else checkExercises(PendingImport.Days(plan, result.plan.days, result.plan.exerciseCatalog))
       else -> rejected(result)
     }
   }
@@ -204,7 +201,7 @@ class PlanJsonViewModel @Inject constructor(
   private suspend fun checkExercises(pending: PendingImport): Status {
     val ids = when (pending) {
       is PendingImport.Plan -> pending.template.exerciseIds
-      is PendingImport.Day -> pending.day.exerciseIds
+      is PendingImport.Days -> pending.days.flatMapTo(LinkedHashSet()) { it.exerciseIds }
     }
     if (ids.isEmpty()) return applyImport(pending, emptyMap())
     val available = exerciseRepo.availableExercises()
@@ -224,9 +221,9 @@ class PlanJsonViewModel @Inject constructor(
       val template = pending.template.withMatchedExercises(matches)
       importPlanNamed(template, template.name)
     }
-    is PendingImport.Day -> {
-      val day = workoutPlanRepo.importCustomDays(pending.plan, listOf(pending.day.withMatchedExercises(matches))).first
-      Status.DayImported(workoutPlanRepo.workoutByName(pending.plan.workout).first() ?: pending.plan, day)
+    is PendingImport.Days -> {
+      val days = workoutPlanRepo.importCustomDays(pending.plan, pending.days.map { it.withMatchedExercises(matches) })
+      Status.DaysImported(workoutPlanRepo.workoutByName(pending.plan.workout).first() ?: pending.plan, days)
     }
   }
 
