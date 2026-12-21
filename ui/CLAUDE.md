@@ -57,7 +57,8 @@ a line when you add an action.
   unfinished day. Notification permission is asked when it's switched on.
 - *Sequence list* (`SequenceDayList.kt`): replaces the calendar for plans that don't follow it -
   days in order, the next one marked "Up next". Up to 7 days show as a list, longer plans as a
-  7-wide grid of day numbers. Edit mode still uses the calendar grid.
+  7-wide grid of day numbers. Edit, copy and delete modes use the same list or grid; their
+  banners, selection and dialogs are shared with the calendar in `PlanEditing.kt`.
 - *Calendar grid* (`Calendar.kt`): tap a day to open it. While the plan is unaligned, tapping picks
   the start date instead, then Save. Month nav, "hide rest days", legend.
 - *Edit mode* (custom plans): tap a day for Edit day / Clear contents / Make or Remove rest day /

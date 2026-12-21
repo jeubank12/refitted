@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -143,16 +140,7 @@ fun WorkoutCalendar(
   }
 
   var hideRestDays by rememberSaveable { mutableStateOf(false) }
-  // Tapped day awaiting the edit-actions dialog - edit mode only (see onClick below).
-  var editingDay by rememberSaveable { mutableStateOf<Int?>(null) }
-  var daysToDelete by rememberSaveable { mutableStateOf<List<Int>>(emptyList()) }
-  var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-  LaunchedEffect(deleteMode) {
-    if (!deleteMode) {
-      daysToDelete = emptyList()
-      confirmingDelete = false
-    }
-  }
+  val selection = rememberPlanEditSelection(deleteMode)
 
   val firstOfMonth = displayedMonth.atDay(1)
   // Sunday-first grid: ISO Sunday (7) should wrap to 0 leading cells, not 7.
@@ -182,22 +170,16 @@ fun WorkoutCalendar(
         }
         item {
           AnimatedVisibility(visible = editMode, exit = shrinkVertically() + fadeOut()) {
-            if (deleteMode) {
-              DeleteModeBanner(
-                selectedCount = daysToDelete.size,
-                onDelete = { confirmingDelete = true },
-                onCancel = onCancelDelete,
-                modifier = Modifier.padding(bottom = 12.dp)
-              )
-            } else if (copyMode) {
-              CopyModeBanner(onCancel = onCancelCopy, modifier = Modifier.padding(bottom = 12.dp))
-            } else {
-              EditModeBanner(
-                isEmpty = plan.totalDays == 0,
-                onDone = onExitEdit,
-                modifier = Modifier.padding(bottom = 12.dp)
-              )
-            }
+            PlanEditBanner(
+              selection,
+              isEmpty = plan.totalDays == 0,
+              copyMode = copyMode,
+              deleteMode = deleteMode,
+              onExitEdit = onExitEdit,
+              onCancelCopy = onCancelCopy,
+              onCancelDelete = onCancelDelete,
+              modifier = Modifier.padding(bottom = 12.dp)
+            )
           }
         }
         if (includeMonthLegendToggle) {
@@ -226,20 +208,16 @@ fun WorkoutCalendar(
               // Edit mode needs rest days visible to manage them, even with "hide rest days" on.
               val hidden = isRestDay && hideRestDays && !editMode
               val onClick: (() -> Unit)? = when {
-                deleteMode && inPlanRange && !hidden -> ({
-                  daysToDelete =
-                    if (workoutDay in daysToDelete) daysToDelete - workoutDay
-                    else daysToDelete + workoutDay
-                })
+                deleteMode && inPlanRange && !hidden -> ({ selection.toggleDelete(workoutDay) })
                 !aligned && inDisplayedMonth -> ({ pickedEpochDay = cellDate.toEpochDay() })
                 copyMode && inPlanRange && !hidden -> ({ onCopyFromDay(workoutDay) })
-                editMode && inPlanRange && !hidden -> ({ editingDay = workoutDay })
+                editMode && inPlanRange && !hidden -> ({ selection.editingDay = workoutDay })
                 aligned && inPlanRange && !hidden -> ({ navigateToDay(workoutDay) })
                 else -> null
               }
               val label = when {
                 deleteMode && inPlanRange ->
-                  if (workoutDay in daysToDelete) "Keep day $workoutDay" else "Delete day $workoutDay"
+                  if (workoutDay in selection.daysToDelete) "Keep day $workoutDay" else "Delete day $workoutDay"
                 !aligned && inDisplayedMonth ->
                   "Choose ${cellDate.format(DateTimeFormatter.ofPattern("MMM d"))} as start"
                 copyMode && inPlanRange -> "Copy from day $workoutDay"
@@ -277,7 +255,7 @@ fun WorkoutCalendar(
                       isRestDay = isRestDay
                     ),
                     selected = !aligned && cellDate == pickedDate,
-                    markedForDelete = deleteMode && workoutDay in daysToDelete,
+                    markedForDelete = deleteMode && workoutDay in selection.daysToDelete,
                     isToday = isToday,
                     dimmed = !inDisplayedMonth
                   )
@@ -316,161 +294,15 @@ fun WorkoutCalendar(
     gridContent(bodyModifier, true)
   }
 
-  if (confirmingDelete) {
-    DeleteDaysConfirmDialog(
-      count = daysToDelete.size,
-      onDismissRequest = { confirmingDelete = false },
-      onConfirm = {
-        onDeleteDays(daysToDelete.toSet())
-        confirmingDelete = false
-        onCancelDelete()
-      }
-    )
-  }
-
-  editingDay?.let { day ->
-    DayEditDialog(
-      day = day,
-      isRestDay = plan.restDays.contains(day),
-      onDismissRequest = { editingDay = null },
-      onEditDay = { onEditDay(day) },
-      onClear = { onClearDay(day) },
-      onSetRest = { isRest -> onSetDayRest(day, isRest) },
-      onExport = { onExportDay(day) }
-    )
-  }
-}
-
-@Composable
-private fun EditModeBanner(isEmpty: Boolean, onDone: () -> Unit, modifier: Modifier = Modifier) {
-  Surface(
-    modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(10.dp),
-    color = MaterialTheme.colorScheme.primary,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
-    shadowElevation = 1.dp
-  ) {
-    Row(
-      Modifier
-        .fillMaxWidth()
-        .padding(14.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      // TODO localize
-      Text(
-        if (isEmpty) "This is your new plan — tap + below to add your first day"
-        else "Editing plan — tap a day to change it",
-        Modifier
-          .weight(1f)
-          .padding(end = 8.dp),
-        fontSize = 13.sp
-      )
-      Button(onClick = onDone) {
-        // TODO localize
-        Text("Done")
-      }
-    }
-  }
-}
-
-@Composable
-private fun CopyModeBanner(onCancel: () -> Unit, modifier: Modifier = Modifier) {
-  Surface(
-    modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(10.dp),
-    color = MaterialTheme.colorScheme.primary,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
-    shadowElevation = 1.dp
-  ) {
-    Row(
-      Modifier
-        .fillMaxWidth()
-        .padding(14.dp),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      // TODO localize
-      Text(
-        "Copying a day — tap the day you want to copy from",
-        Modifier
-          .weight(1f)
-          .padding(end = 8.dp),
-        fontSize = 13.sp
-      )
-      Button(onClick = onCancel) {
-        // TODO localize
-        Text("Cancel")
-      }
-    }
-  }
-}
-
-@Composable
-private fun DeleteModeBanner(
-  selectedCount: Int,
-  onDelete: () -> Unit,
-  onCancel: () -> Unit,
-  modifier: Modifier = Modifier
-) {
-  Surface(
-    modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(10.dp),
-    color = MaterialTheme.colorScheme.errorContainer,
-    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-    shadowElevation = 1.dp
-  ) {
-    Row(
-      Modifier
-        .fillMaxWidth()
-        .padding(14.dp),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      // TODO localize
-      Text(
-        if (selectedCount == 0) "Deleting days — tap the days to remove"
-        else "$selectedCount ${if (selectedCount == 1) "day" else "days"} selected",
-        Modifier.weight(1f),
-        fontSize = 13.sp
-      )
-      TextButton(onClick = onCancel) {
-        // TODO localize
-        Text("Cancel")
-      }
-      Button(
-        onClick = onDelete,
-        enabled = selectedCount > 0,
-        colors = ButtonDefaults.buttonColors(
-          containerColor = MaterialTheme.colorScheme.error,
-          contentColor = MaterialTheme.colorScheme.onError
-        )
-      ) {
-        // TODO localize
-        Text("Delete")
-      }
-    }
-  }
-}
-
-@Composable
-private fun DeleteDaysConfirmDialog(
-  count: Int,
-  onDismissRequest: () -> Unit,
-  onConfirm: () -> Unit
-) {
-  AlertDialog(
-    onDismissRequest = onDismissRequest,
-    // TODO localize
-    title = { Text("Delete $count ${if (count == 1) "day" else "days"}?") },
-    text = {
-      Text(
-        "Later days move up to fill the gaps, keeping their completed status. " +
-          "This does not remove records of your previous exercise sets."
-      )
-    },
-    confirmButton = { Button(onClick = onConfirm) { Text("Delete") } },
-    dismissButton = { TextButton(onClick = onDismissRequest) { Text("Cancel") } }
+  PlanEditDialogs(
+    selection,
+    plan,
+    onClearDay = onClearDay,
+    onSetDayRest = onSetDayRest,
+    onEditDay = onEditDay,
+    onExportDay = onExportDay,
+    onCancelDelete = onCancelDelete,
+    onDeleteDays = onDeleteDays
   )
 }
 

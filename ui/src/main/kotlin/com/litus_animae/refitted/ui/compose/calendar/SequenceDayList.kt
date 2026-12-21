@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,23 +41,93 @@ private const val DAYS_PER_ROW = 7
 /**
  * A plan that doesn't follow the calendar, shown as its days in order with the next one to do
  * called out - what a [WorkoutCalendar] shows for a dated plan. A short rotation reads best as a
- * list; anything longer is a grid of day numbers.
+ * list; anything longer is a grid of day numbers. Like the calendar, it is also the day picker for
+ * edit, copy and delete modes.
  */
 @Composable
 fun SequenceDayList(
   plan: WorkoutPlan,
   completedDays: Map<Int, Instant>,
   contentPadding: PaddingValues,
+  editMode: Boolean = false,
+  onExitEdit: () -> Unit = {},
+  onClearDay: (day: Int) -> Unit = {},
+  onSetDayRest: (day: Int, isRest: Boolean) -> Unit = { _, _ -> },
+  onEditDay: (day: Int) -> Unit = {},
+  onExportDay: (day: Int) -> Unit = {},
+  copyMode: Boolean = false,
+  onCancelCopy: () -> Unit = {},
+  onCopyFromDay: (day: Int) -> Unit = {},
+  deleteMode: Boolean = false,
+  onCancelDelete: () -> Unit = {},
+  onDeleteDays: (days: Set<Int>) -> Unit = {},
   footer: (@Composable () -> Unit)? = null,
   navigateToDay: (Int) -> Unit
 ) {
   val nextDay = plan.nextWorkoutDay(completedDays)
   val aligned = plan.workoutStartDate.toEpochMilli() != 0L
-  if (plan.totalDays > MAX_DAYS_AS_LIST) {
-    SequenceDayGrid(plan, completedDays, nextDay, aligned, contentPadding, footer, navigateToDay)
-    return
+  val selection = rememberPlanEditSelection(deleteMode)
+  val header: (@Composable () -> Unit)? = if (!editMode) null else {
+    {
+      PlanEditBanner(
+        selection,
+        isEmpty = plan.totalDays == 0,
+        copyMode = copyMode,
+        deleteMode = deleteMode,
+        onExitEdit = onExitEdit,
+        onCancelCopy = onCancelCopy,
+        onCancelDelete = onCancelDelete,
+        modifier = Modifier.padding(bottom = 6.dp)
+      )
+    }
   }
+  val onDayClick: (day: Int) -> (() -> Unit)? = { day ->
+    when {
+      deleteMode -> ({ selection.toggleDelete(day) })
+      copyMode -> ({ onCopyFromDay(day) })
+      editMode -> ({ selection.editingDay = day })
+      day in plan.restDays -> null
+      else -> ({ navigateToDay(day) })
+    }
+  }
+  val markedForDelete: (day: Int) -> Boolean = { deleteMode && it in selection.daysToDelete }
+
+  if (plan.totalDays > MAX_DAYS_AS_LIST) {
+    SequenceDayGrid(
+      plan, completedDays, nextDay, aligned, contentPadding, header, footer, onDayClick, markedForDelete
+    )
+  } else {
+    SequenceDayColumn(
+      plan, completedDays, nextDay, aligned, contentPadding, header, footer, onDayClick, markedForDelete
+    )
+  }
+
+  PlanEditDialogs(
+    selection,
+    plan,
+    onClearDay = onClearDay,
+    onSetDayRest = onSetDayRest,
+    onEditDay = onEditDay,
+    onExportDay = onExportDay,
+    onCancelDelete = onCancelDelete,
+    onDeleteDays = onDeleteDays
+  )
+}
+
+@Composable
+private fun SequenceDayColumn(
+  plan: WorkoutPlan,
+  completedDays: Map<Int, Instant>,
+  nextDay: Int?,
+  aligned: Boolean,
+  contentPadding: PaddingValues,
+  header: (@Composable () -> Unit)?,
+  footer: (@Composable () -> Unit)?,
+  onDayClick: (day: Int) -> (() -> Unit)?,
+  markedForDelete: (day: Int) -> Boolean
+) {
   val listState = rememberLazyListState(initialFirstVisibleItemIndex = ((nextDay ?: 1) - 2).coerceAtLeast(0))
+  ScrollToBannerOnEdit(listState, header != null)
   LazyColumn(
     Modifier
       .fillMaxSize()
@@ -64,6 +136,7 @@ fun SequenceDayList(
     contentPadding = PaddingValues(10.dp),
     verticalArrangement = Arrangement.spacedBy(6.dp)
   ) {
+    if (header != null) item { header() }
     items((1..plan.totalDays).toList(), key = { it }) { day ->
       val isRest = day in plan.restDays
       val isDone = aligned && completedDays[day]?.isAfter(plan.workoutStartDate) == true
@@ -72,7 +145,8 @@ fun SequenceDayList(
         isRest = isRest,
         isDone = isDone,
         isNext = day == nextDay,
-        onClick = if (isRest) null else ({ navigateToDay(day) })
+        markedForDelete = markedForDelete(day),
+        onClick = onDayClick(day)
       )
     }
     if (footer != null) item { footer() }
@@ -86,13 +160,16 @@ private fun SequenceDayGrid(
   nextDay: Int?,
   aligned: Boolean,
   contentPadding: PaddingValues,
+  header: (@Composable () -> Unit)?,
   footer: (@Composable () -> Unit)?,
-  navigateToDay: (Int) -> Unit
+  onDayClick: (day: Int) -> (() -> Unit)?,
+  markedForDelete: (day: Int) -> Boolean
 ) {
   val rows = (1..plan.totalDays).chunked(DAYS_PER_ROW)
   val listState = rememberLazyListState(
     initialFirstVisibleItemIndex = (((nextDay ?: 1) - 1) / DAYS_PER_ROW - 1).coerceAtLeast(0)
   )
+  ScrollToBannerOnEdit(listState, header != null)
   val upNext = stringResource(R.string.sequence_up_next)
   val rest = stringResource(R.string.sequence_rest)
   LazyColumn(
@@ -102,17 +179,19 @@ private fun SequenceDayGrid(
     state = listState,
     contentPadding = PaddingValues(10.dp)
   ) {
+    if (header != null) item { header() }
     items(rows, key = { it.first() }) { row ->
       Row(Modifier.fillMaxWidth()) {
         row.forEach { day ->
           val isRest = day in plan.restDays
           val label = stringResource(R.string.sequence_day, day)
+          val onClick = onDayClick(day)
           Box(
             Modifier
               .weight(1f)
               .height(52.dp)
               .padding(3.dp)
-              .let { if (isRest) it else it.clickable(onClickLabel = label) { navigateToDay(day) } }
+              .let { if (onClick == null) it else it.clickable(onClickLabel = label, onClick = onClick) }
           ) {
             CalendarDayCell(
               title = "$day",
@@ -126,7 +205,8 @@ private fun SequenceDayGrid(
                 isLastViewedDay = false,
                 isRestDay = isRest
               ),
-              selected = day == nextDay
+              selected = day == nextDay,
+              markedForDelete = markedForDelete(day)
             )
           }
         }
@@ -137,15 +217,30 @@ private fun SequenceDayGrid(
   }
 }
 
+// The list opens scrolled to the next day, which can leave the edit banner (and its Done button)
+// above the fold.
+@Composable
+private fun ScrollToBannerOnEdit(listState: LazyListState, hasBanner: Boolean) {
+  LaunchedEffect(hasBanner) {
+    if (hasBanner) listState.scrollToItem(0)
+  }
+}
+
 @Composable
 private fun SequenceDayRow(
   day: Int,
   isRest: Boolean,
   isDone: Boolean,
   isNext: Boolean,
+  markedForDelete: Boolean,
   onClick: (() -> Unit)?
 ) {
-  val colors = if (isNext) {
+  val colors = if (markedForDelete) {
+    CardDefaults.cardColors(
+      containerColor = MaterialTheme.colorScheme.errorContainer,
+      contentColor = MaterialTheme.colorScheme.onErrorContainer
+    )
+  } else if (isNext) {
     CardDefaults.cardColors(
       containerColor = MaterialTheme.colorScheme.primary,
       contentColor = MaterialTheme.colorScheme.onPrimary
