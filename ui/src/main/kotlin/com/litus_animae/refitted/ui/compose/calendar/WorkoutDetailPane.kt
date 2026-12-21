@@ -364,12 +364,27 @@ fun WorkoutDetailPane(
         navigateToWorkoutDay(selectedWorkoutPlan, it, false)
         workoutModel.setLastViewedDay(selectedWorkoutPlan, it)
       }
-      // Edit, copy and delete modes all work on the grid, so a sequence plan shows it while editing.
-      if (!selectedWorkoutPlan.followsCalendar && !editMode) {
+      val editDay: (Int) -> Unit = { day ->
+        navigateToWorkoutDay(selectedWorkoutPlan, day, true)
+        workoutModel.setLastViewedDay(selectedWorkoutPlan, day)
+      }
+      if (!selectedWorkoutPlan.followsCalendar) {
         SequenceDayList(
           selectedWorkoutPlan,
           completedDays,
           contentPadding = contentPadding,
+          editMode = editMode,
+          onExitEdit = { onEditModeChange(false) },
+          onClearDay = { day -> workoutModel.clearDay(selectedWorkoutPlan, day) },
+          onSetDayRest = { day, isRest -> workoutModel.setDayRest(selectedWorkoutPlan, day, isRest) },
+          onEditDay = editDay,
+          onExportDay = onExportDay,
+          copyMode = copyMode,
+          onCancelCopy = { onCopyModeChange(false) },
+          onCopyFromDay = onCopyFromDay,
+          deleteMode = deleteMode,
+          onCancelDelete = { onDeleteModeChange(false) },
+          onDeleteDays = { days -> workoutModel.deleteDays(selectedWorkoutPlan, days) },
           footer = scheduleSection,
           navigateToDay = openDay
         )
@@ -384,10 +399,7 @@ fun WorkoutDetailPane(
           onSaveStartDate = { workoutModel.setStartDate(selectedWorkoutPlan, it) },
           onClearDay = { day -> workoutModel.clearDay(selectedWorkoutPlan, day) },
           onSetDayRest = { day, isRest -> workoutModel.setDayRest(selectedWorkoutPlan, day, isRest) },
-          onEditDay = { day ->
-            navigateToWorkoutDay(selectedWorkoutPlan, day, true)
-            workoutModel.setLastViewedDay(selectedWorkoutPlan, day)
-          },
+          onEditDay = editDay,
           onExportDay = onExportDay,
           copyMode = copyMode,
           onCancelCopy = { onCopyModeChange(false) },
