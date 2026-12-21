@@ -279,8 +279,19 @@ class PlanJsonViewModelTest {
     }
 
     @Test
-    fun `points a plan file at Import a plan instead`() = test {
+    fun `imports a plan file holding a single day as that day`() = test {
       opening(PlanJson.encode(template))
+      coEvery { repo.importCustomDay(plan, day) } returns 3
+      every { repo.workoutByName("Mine") } returns flowOf(plan)
+
+      subject.importDay(plan, uri)
+
+      assertThat(settled()).isEqualTo(Status.DayImported(plan, 3))
+    }
+
+    @Test
+    fun `points a plan file with several days at Import a plan instead`() = test {
+      opening(PlanJson.encode(template.copy(days = listOf(day, day))))
 
       subject.importDay(plan, uri)
 
@@ -356,6 +367,21 @@ class PlanJsonViewModelTest {
       subject.importDay(plan, uri)
 
       assertThat((settled() as Status.MatchNeeded).pending).isEqualTo(PlanJsonViewModel.PendingImport.Day(plan, unknownDay))
+    }
+
+    @Test
+    fun `offers a one-day template's catalog first`() = test {
+      opening(
+        """{"type": "plan", "version": 1, "name": "",
+          "exercises": [{"exercise": "Chest_Push Ups"}],
+          "days": [{"exercises": [{"exercise": "Chest_Push-up", "step": "1"}]}]}"""
+      )
+
+      subject.importDay(plan, uri)
+
+      val match = settled() as Status.MatchNeeded
+      assertThat(match.pending).isInstanceOf(PlanJsonViewModel.PendingImport.Day::class.java)
+      assertThat(match.preferred).containsExactly("Chest_Push Ups")
     }
 
     @Test

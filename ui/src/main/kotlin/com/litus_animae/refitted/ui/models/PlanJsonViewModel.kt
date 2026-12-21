@@ -69,7 +69,10 @@ class PlanJsonViewModel @Inject constructor(
     ) : Status {
       val current: String get() = unknown[matches.size]
       val preferred: Set<String>
-        get() = (pending as? PendingImport.Plan)?.template?.exerciseCatalog.orEmpty()
+        get() = when (pending) {
+          is PendingImport.Plan -> pending.template.exerciseCatalog
+          is PendingImport.Day -> pending.catalog
+        }
     }
     data class PlanImported(val plan: WorkoutPlan) : Status
     data class DayImported(val plan: WorkoutPlan, val day: Int) : Status
@@ -79,7 +82,7 @@ class PlanJsonViewModel @Inject constructor(
 
   sealed interface PendingImport {
     data class Plan(val template: PlanTemplate) : PendingImport
-    data class Day(val plan: WorkoutPlan, val day: DayTemplate) : PendingImport
+    data class Day(val plan: WorkoutPlan, val day: DayTemplate, val catalog: Set<String> = emptySet()) : PendingImport
   }
 
   private var templateCatalog: Map<String, Exercise>? = null
@@ -147,9 +150,13 @@ class PlanJsonViewModel @Inject constructor(
   fun importDay(plan: WorkoutPlan, source: Uri) = import(source) { result ->
     when (result) {
       is PlanJsonResult.Day -> checkExercises(PendingImport.Day(plan, result.day))
-      is PlanJsonResult.Plan -> Status.Notice(
-        "That file is a whole plan. Import it from the plan list with Import a plan."
-      )
+      // A filled-in exercise template is a plan file, so one holding a single day imports as that day.
+      is PlanJsonResult.Plan -> result.plan.days.singleOrNull()
+        ?.let { checkExercises(PendingImport.Day(plan, it, result.plan.exerciseCatalog)) }
+        ?: Status.Notice(
+          "That file has ${result.plan.days.size} days. Import day adds one, so keep only that day in " +
+            "\"days\", or import the whole file from the plan list with Import a plan."
+        )
       else -> rejected(result)
     }
   }
