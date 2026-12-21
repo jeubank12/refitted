@@ -439,8 +439,14 @@ object EffortModel {
         val cHat = shrunk.coerceIn(0.5 * meanY, 1.5 * meanY) * detrain
         expectedCapacity = cHat
 
-        val fittedResidualScale = if (sumResidualW >= 2.0) sqrt(sumResidualWe2 / sumResidualW) else 0.0
-        residualScale = max(fittedResidualScale, max(config.residualScaleFloorFraction * cHat, 1e-6))
+        val hasResidualHistory = sumResidualW >= 2.0
+        val fittedResidualScale = if (hasResidualHistory) sqrt(sumResidualWe2 / sumResidualW) else 0.0
+        val floorFraction = if (hasResidualHistory) {
+          config.residualScaleFloorFraction
+        } else {
+          config.thinHistoryResidualFloorFraction
+        }
+        residualScale = max(fittedResidualScale, max(floorFraction * cHat, 1e-6))
 
         val rHat = (sumRepsWr / sumRepsW).coerceIn(1.0, config.repSoftCapMax)
         val wHat = weightForEffectiveReps(cHat, rHat, config)

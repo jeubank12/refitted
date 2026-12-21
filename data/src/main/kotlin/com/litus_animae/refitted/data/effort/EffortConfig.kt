@@ -38,6 +38,10 @@ data class EffortConfig(
   val detrainFloor: Double = 0.6,
   val minPriorSessions: Int = 3,
   val residualScaleFloorFraction: Double = 0.05,
+  // Used instead while the fit has too few scored sessions behind it to measure how much this
+  // lifter varies - a new exercise, or one whose history has aged out over a long layoff. The
+  // plain floor alone made a 5 lb step up on a light dumbbell read as an outlier there.
+  val thinHistoryResidualFloorFraction: Double = 0.10,
   val maxExtrapolationDays: Long = 14,
   // The same bound for the set-grain bootstrap fit, whose x is a set-sequence counter rather
   // than a day offset - the two are not interchangeable. Consecutive folded sets sit 1 apart so

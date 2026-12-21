@@ -385,19 +385,47 @@ class EffortModelTest {
     @Test
     fun `a flat history floors s at the configured fraction of the expectation`() {
       val c = 100.0
-      val priors = (0..2).map { EffortSet(day(it * 7L), c, 0) }
-      val onCurve = EffortSet(day(21), c, 0)
-      val probe = EffortSet(day(21), c * 1.05, 0)
+      val priors = (0..5).map { EffortSet(day(it * 7L), c, 0) }
+      val onCurve = EffortSet(day(42), c, 0)
+      val probe = EffortSet(day(42), c * 1.05, 0)
       val series = EffortModel.score(priors + listOf(onCurve, probe))
 
-      val session3 = series.sets.filter { it.sessionIndex == 3 }
-      val onCurveScored = session3.first { it.source.weight == c }
-      val probeScored = session3.first { it.source.weight == c * 1.05 }
+      val session6 = series.sets.filter { it.sessionIndex == 6 }
+      val onCurveScored = session6.first { it.source.weight == c }
+      val probeScored = session6.first { it.source.weight == c * 1.05 }
 
       assertThat(onCurveScored.z!!).isWithin(1e-6).of(0.0)
       assertThat(onCurveScored.size.toDouble()).isWithin(1e-3).of(0.60)
       assertThat(probeScored.z!!).isWithin(1e-6).of(1.0)
       assertThat(probeScored.size).isEqualTo(1.00f)
+    }
+
+    @Test
+    fun `too little history to measure variation floors s wider`() {
+      val c = 100.0
+      val priors = (0..2).map { EffortSet(day(it * 7L), c, 0) }
+      val probe = EffortSet(day(21), c * 1.10, 0)
+
+      val probeScored = EffortModel.score(priors + probe).sets.last()
+
+      assertThat(probeScored.z!!).isWithin(1e-6).of(1.0)
+    }
+
+    @Test
+    fun `a step up after a long layoff reads as growth, not an outlier`() {
+      val old = (0..5).flatMap { s ->
+        (0 until 3).map { EffortSet(day(s * 7L).plusSeconds(it * 120L), 35.0, 8) }
+      }
+      val back = day(2000)
+      val today = listOf(
+        EffortSet(back, 30.0, 8),
+        EffortSet(back.plusSeconds(120L), 30.0, 8),
+        EffortSet(back.plusSeconds(240L), 35.0, 8)
+      )
+
+      val stepUp = EffortModel.scoreWithBootstrap(old + today).sets.last()
+
+      assertThat(stepUp.zone).isEqualTo(EffortZone.GROWTH)
     }
   }
 
