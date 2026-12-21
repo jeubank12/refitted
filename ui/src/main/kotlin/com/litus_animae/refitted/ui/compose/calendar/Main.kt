@@ -168,7 +168,7 @@ fun Calendar(
             onDeleteRequest = { deleteTarget = it },
             onExportPlan = planJsonLaunchers.exportPlan,
             onExportDay = planJsonLaunchers.exportDay,
-            onImportDay = planJsonLaunchers.importDay,
+            onImportDays = planJsonLaunchers.importDays,
             copyMode = copyMode,
             onCopyModeChange = { copyMode = it },
             onCopyFromDay = { fromDay ->
@@ -242,10 +242,11 @@ fun Calendar(
       // TODO localize
       scope.launch { snackbarHostState.showSnackbar("Imported \"${plan.workout}\"") }
     },
-    onDayImported = { plan, day ->
+    onDaysImported = { plan, days ->
       workoutModel.loadWorkoutDaysCompleted(plan)
       // TODO localize
-      scope.launch { snackbarHostState.showSnackbar("Imported Day $day") }
+      val label = if (days.first == days.last) "Day ${days.first}" else "Days ${days.first}-${days.last}"
+      scope.launch { snackbarHostState.showSnackbar("Imported $label") }
     },
     onExported = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
   )

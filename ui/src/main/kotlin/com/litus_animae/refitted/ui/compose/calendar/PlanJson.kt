@@ -23,7 +23,7 @@ class PlanJsonLaunchers(
   val exportPlan: () -> Unit,
   val exportDay: (day: Int) -> Unit,
   val importPlan: () -> Unit,
-  val importDay: () -> Unit,
+  val importDays: () -> Unit,
   val exportTemplate: () -> Unit,
 )
 
@@ -51,7 +51,7 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
     uri?.let(model::importPlan)
   }
   val openDay = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-    currentPlan?.let { if (uri != null) model.importDay(it, uri) }
+    currentPlan?.let { if (uri != null) model.importDays(it, uri) }
   }
   return remember(createPlan, createDay, openPlan, openDay) {
     PlanJsonLaunchers(
@@ -63,7 +63,7 @@ fun rememberPlanJsonLaunchers(model: PlanJsonViewModel, plan: WorkoutPlan?): Pla
         }
       },
       importPlan = { openPlan.launch(importTypes) },
-      importDay = { openDay.launch(importTypes) },
+      importDays = { openDay.launch(importTypes) },
       exportTemplate = model::chooseTemplateExercises,
     )
   }
@@ -75,7 +75,7 @@ private fun fileName(base: String) = base.replace("[\\\\/:*?\"<>|]".toRegex(), "
 fun PlanJsonDialogs(
   model: PlanJsonViewModel,
   onPlanImported: (WorkoutPlan) -> Unit,
-  onDayImported: (WorkoutPlan, day: Int) -> Unit,
+  onDaysImported: (WorkoutPlan, days: IntRange) -> Unit,
   onExported: (message: String) -> Unit,
 ) {
   val status by model.status.collectAsStateWithLifecycle()
@@ -132,8 +132,8 @@ fun PlanJsonDialogs(
       onPlanImported(current.plan)
       model.dismiss()
     }
-    is Status.DayImported -> LaunchedEffect(current) {
-      onDayImported(current.plan, current.day)
+    is Status.DaysImported -> LaunchedEffect(current) {
+      onDaysImported(current.plan, current.days)
       model.dismiss()
     }
     is Status.Exported -> LaunchedEffect(current) {

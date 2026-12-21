@@ -67,7 +67,7 @@ fun WorkoutDetailPane(
   onDeleteRequest: (String) -> Unit,
   onExportPlan: () -> Unit,
   onExportDay: (day: Int) -> Unit,
-  onImportDay: () -> Unit,
+  onImportDays: () -> Unit,
   copyMode: Boolean,
   onCopyModeChange: (Boolean) -> Unit,
   onCopyFromDay: (day: Int) -> Unit,
@@ -181,6 +181,17 @@ fun WorkoutDetailPane(
                     .fillMaxWidth()
                     .clickable {
                       onExportPlan()
+                      setExpanded(false)
+                    }
+                    .padding(start = 5.dp, end = 15.dp)
+                    .padding(vertical = 5.dp))
+                // TODO localize
+                Text(
+                  "Import days…",
+                  Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                      onImportDays()
                       setExpanded(false)
                     }
                     .padding(start = 5.dp, end = 15.dp)
@@ -317,12 +328,12 @@ fun WorkoutDetailPane(
                 .padding(vertical = 5.dp))
             Text(
               // TODO localize
-              "Import day…",
+              "Import days…",
               Modifier
                 .fillMaxWidth()
                 .clickable {
                   showAddMenu = false
-                  onImportDay()
+                  onImportDays()
                 }
                 .padding(start = 5.dp, end = 15.dp)
                 .padding(vertical = 5.dp))

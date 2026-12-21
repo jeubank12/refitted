@@ -237,7 +237,7 @@ class PlanJsonViewModelTest {
 
       assertThat(settled()).isInstanceOf(Status.Notice::class.java)
       coVerify(exactly = 0) { repo.importCustomPlan(any(), any()) }
-      coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+      coVerify(exactly = 0) { repo.importCustomDays(any(), any()) }
     }
 
     @Test
@@ -264,28 +264,40 @@ class PlanJsonViewModelTest {
   }
 
   @Nested
-  @DisplayName("importDay")
+  @DisplayName("importDays")
   inner class ImportDay {
     @Test
     fun `appends the day and reports the refreshed plan`() = test {
       opening(PlanJson.encode(day))
-      coEvery { repo.importCustomDay(plan, day) } returns 3
+      coEvery { repo.importCustomDays(plan, listOf(day)) } returns 3..3
       val refreshed = plan.copy(totalDays = 3)
       every { repo.workoutByName("Mine") } returns flowOf(refreshed)
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
-      assertThat(settled()).isEqualTo(Status.DayImported(refreshed, 3))
+      assertThat(settled()).isEqualTo(Status.DaysImported(refreshed, 3..3))
     }
 
     @Test
-    fun `points a plan file at Import a plan instead`() = test {
-      opening(PlanJson.encode(template))
+    fun `appends every day of a plan file`() = test {
+      val rest = DayTemplate(isRest = true, exercises = emptyList())
+      opening(PlanJson.encode(template.copy(days = listOf(day, rest, day))))
+      coEvery { repo.importCustomDays(plan, listOf(day, rest, day)) } returns 3..5
+      every { repo.workoutByName("Mine") } returns flowOf(plan)
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
+
+      assertThat(settled()).isEqualTo(Status.DaysImported(plan, 3..5))
+    }
+
+    @Test
+    fun `refuses a plan file with no days`() = test {
+      opening("""{"type": "plan", "version": 1, "name": "Empty"}""")
+
+      subject.importDays(plan, uri)
 
       assertThat(settled()).isInstanceOf(Status.Notice::class.java)
-      coVerify(exactly = 0) { repo.importCustomDay(any(), any()) }
+      coVerify(exactly = 0) { repo.importCustomDays(any(), any()) }
     }
   }
 
@@ -353,9 +365,24 @@ class PlanJsonViewModelTest {
     fun `matches a day file's exercises too`() = test {
       opening(PlanJson.encode(unknownDay))
 
-      subject.importDay(plan, uri)
+      subject.importDays(plan, uri)
 
-      assertThat((settled() as Status.MatchNeeded).pending).isEqualTo(PlanJsonViewModel.PendingImport.Day(plan, unknownDay))
+      assertThat((settled() as Status.MatchNeeded).pending).isEqualTo(PlanJsonViewModel.PendingImport.Days(plan, listOf(unknownDay)))
+    }
+
+    @Test
+    fun `offers a one-day template's catalog first`() = test {
+      opening(
+        """{"type": "plan", "version": 1, "name": "",
+          "exercises": [{"exercise": "Chest_Push Ups"}],
+          "days": [{"exercises": [{"exercise": "Chest_Push-up", "step": "1"}]}]}"""
+      )
+
+      subject.importDays(plan, uri)
+
+      val match = settled() as Status.MatchNeeded
+      assertThat(match.pending).isInstanceOf(PlanJsonViewModel.PendingImport.Days::class.java)
+      assertThat(match.preferred).containsExactly("Chest_Push Ups")
     }
 
     @Test

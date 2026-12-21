@@ -647,7 +647,7 @@ class RoomCacheWorkoutPlanRepositoryTest {
     }
 
     @Test
-    fun `importCustomDay appends a day, keeping instructions the file doesn't replace`() = runTest {
+    fun `importCustomDays appends a day, keeping instructions the file doesn't replace`() = runTest {
       // Given
       coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
       coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns listOf(
@@ -664,10 +664,10 @@ class RoomCacheWorkoutPlanRepositoryTest {
       )
 
       // When
-      val newDay = subject.importCustomDay(existingPlan.toDomain(), day)
+      val newDays = subject.importCustomDays(existingPlan.toDomain(), listOf(day))
 
       // Then
-      assertThat(newDay).isEqualTo(4)
+      assertThat(newDays).isEqualTo(4..4)
       assertThat(exercises.captured).containsExactly(
         RoomExercise(workoutName, "Legs_Lunge", "Knee over ankle"),
         RoomExercise(workoutName, "Shoulders_Press", "Brace")
@@ -681,7 +681,7 @@ class RoomCacheWorkoutPlanRepositoryTest {
     }
 
     @Test
-    fun `importCustomDay marks an imported rest day`() = runTest {
+    fun `importCustomDays marks an imported rest day`() = runTest {
       // Given
       coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
       coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns emptyList()
@@ -689,10 +689,33 @@ class RoomCacheWorkoutPlanRepositoryTest {
       coEvery { exerciseDao.storeExerciseSets(any()) } returns Unit
 
       // When
-      subject.importCustomDay(existingPlan.toDomain(), DayTemplate(true, emptyList()))
+      subject.importCustomDays(existingPlan.toDomain(), listOf(DayTemplate(true, emptyList())))
 
       // Then
       coVerify { workoutPlanDao.update(existingPlan.copy(totalDays = 4, restDays = listOf(2, 4))) }
+    }
+
+    @Test
+    fun `importCustomDays appends several days in order`() = runTest {
+      // Given
+      coEvery { workoutPlanDao.getByName(workoutName) } returns existingPlan
+      coEvery { exerciseDao.loadWorkoutExercises(workoutName) } returns emptyList()
+      coEvery { exerciseDao.storeExercises(any()) } returns Unit
+      val sets = slot<List<RoomExerciseSet>>()
+      coEvery { exerciseDao.storeExerciseSets(capture(sets)) } returns Unit
+      val days = listOf(
+        DayTemplate(false, listOf(template(squat, null))),
+        DayTemplate(true, emptyList()),
+        DayTemplate(false, listOf(template(lunge, null)))
+      )
+
+      // When
+      val newDays = subject.importCustomDays(existingPlan.toDomain(), days)
+
+      // Then
+      assertThat(newDays).isEqualTo(4..6)
+      assertThat(sets.captured).containsExactly(squat.copy(day = "4"), lunge.copy(day = "6")).inOrder()
+      coVerify { workoutPlanDao.update(existingPlan.copy(totalDays = 6, restDays = listOf(2, 5))) }
     }
   }
 }

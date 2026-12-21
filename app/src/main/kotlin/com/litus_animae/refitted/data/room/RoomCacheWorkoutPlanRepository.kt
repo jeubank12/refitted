@@ -254,22 +254,24 @@ class RoomCacheWorkoutPlanRepository @Inject constructor(
         }
     }
 
-    override suspend fun importCustomDay(workoutPlan: WorkoutPlan, day: DayTemplate): Int {
+    override suspend fun importCustomDays(workoutPlan: WorkoutPlan, days: List<DayTemplate>): IntRange {
         val exerciseDao = database.getExerciseDao()
         return database.withTransaction {
             val currentPlan = workoutPlanDao.getByName(workoutPlan.workout)
                 ?: RoomWorkoutPlan.fromDomain(workoutPlan)
-            val newDay = currentPlan.totalDays + 1
+            val firstDay = currentPlan.totalDays + 1
             val existing = exerciseDao.loadWorkoutExercises(currentPlan.workout).associateBy { it.id }
-            exerciseDao.storeExercises(exerciseRows(currentPlan.workout, day.exercises, existing))
-            exerciseDao.storeExerciseSets(exerciseSetRows(currentPlan.workout, newDay, day))
+            exerciseDao.storeExercises(exerciseRows(currentPlan.workout, days.flatMap { it.exercises }, existing))
+            exerciseDao.storeExerciseSets(
+                days.flatMapIndexed { index, day -> exerciseSetRows(currentPlan.workout, firstDay + index, day) }
+            )
             workoutPlanDao.update(
                 currentPlan.copy(
-                    totalDays = newDay,
-                    restDays = if (day.isRest) currentPlan.restDays + newDay else currentPlan.restDays
+                    totalDays = currentPlan.totalDays + days.size,
+                    restDays = currentPlan.restDays + days.indices.filter { days[it].isRest }.map { firstDay + it }
                 )
             )
-            newDay
+            firstDay until firstDay + days.size
         }
     }
 
