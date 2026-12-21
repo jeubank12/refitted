@@ -30,8 +30,9 @@ data class EffortConfig(
   // it, so coming back from months off meant every set read BELOW until the old numbers were
   // clawed back. The expectation now decays with time away, past a grace period that ordinary
   // rest days and a missed week fall inside, and floors well short of zero - time off costs
-  // something, not everything. Applied to the prediction only: the comeback session still folds
-  // in at its true capacity, so the curve re-anchors to reality rather than to the haircut.
+  // something, not everything. The comeback session still folds in at its true capacity, so the
+  // curve re-anchors to reality rather than to the haircut, and the history from before the
+  // layoff keeps the haircut from then on.
   val detrainGraceDays: Double = 10.0,
   val detrainHalfLifeDays: Double = 60.0,
   val detrainFloor: Double = 0.6,
