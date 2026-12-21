@@ -43,9 +43,10 @@ a line when you add an action.
 - *Plan list* (`WorkoutMenu.kt`, `WorkoutPlanListPane.kt`): select a plan; refresh from the server;
   sign in/out; "+" creates a custom plan; **Import a plan** creates one from a JSON file (asks for a
   name when the file's is blank or taken); **Export exercise template** asks which exercises to
-  include (`ExportTemplateDialog`: the custom workout builder's library picker, `AddExercisePanel`, with checkboxes), then writes them as a JSON
-  catalog with the plan format guide, for writing a plan's days outside the app (then Import a plan); picking none writes
-  the guide alone; a custom row's pencil opens Rename / Delete plan.
+  include (`ExportTemplateDialog`: the custom workout builder's library picker, `AddExercisePanel`,
+  with checkboxes), then writes them as a JSON catalog with the plan format guide, for writing a
+  plan's days outside the app (then Import a plan); picking none writes the guide alone; a custom
+  row's pencil opens Rename / Delete plan.
 - *Plan overflow menu* (`WorkoutDetailPane.kt` top bar): **Edit plan** (custom only), **Rename
   plan** / **Delete plan** / **Export plan** (custom only; JSON file), **Schedule and reminder**
   (landscape only; opens `WorkoutScheduleDialog`), **Reset workout** (any plan; clears completed
