@@ -42,7 +42,7 @@
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-react": "^7.35.2",
     "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
   },
