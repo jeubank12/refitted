@@ -21,6 +21,12 @@ updates:
   open-pull-requests-limit: 10
   reviewers:
   - "jeubank12"
+  ignore:
+    # Blocked on CodeQL support for Kotlin 2.5: https://github.com/github/codeql/issues/23167
+    - dependency-name: "org.jetbrains.kotlin:*"
+      versions: ["[2.5,2.6)"]
+    - dependency-name: "org.jetbrains.kotlin.*"
+      versions: ["[2.5,2.6)"]
   groups:
     # ANDROID UI FRAMEWORK (mega group - handles all AndroidX convergence)
     # Why grouped: room-paging bridges Room ↔ Paging ↔ Compose
