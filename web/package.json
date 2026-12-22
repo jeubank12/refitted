@@ -11,9 +11,9 @@
     "test:groups": "tsx scripts/testGroups.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-cognito-identity": "^3.1188.0",
-    "@aws-sdk/client-dynamodb": "^3.1188.0",
-    "@aws-sdk/client-iam": "^3.1188.0",
+    "@aws-sdk/client-cognito-identity": "^3.1189.0",
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-iam": "^3.1189.0",
     "@emotion/cache": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",
@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "@types/lodash": "^4.17.28",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
