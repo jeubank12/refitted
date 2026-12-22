@@ -15,7 +15,9 @@ Pure Kotlin domain layer defining business models and repository interfaces with
 - `models/Exercise.kt` - Exercise definitions. `id` encodes `{muscleGroup}_{name}`; `name` and
   `muscleGroup` are parsed from it (no separate stored field). Custom (BYO) exercises follow the
   same scheme, using the muscle group selected when the exercise was added, so they're queryable
-  by muscle-group prefix the same way as admin content.
+  by muscle-group prefix the same way as admin content. Every exercise id's prefix maps to a
+  `MuscleGroup` (or the shared Compound bucket): there is no ungrouped exercise, so filtering by
+  muscle group never hides one and needs no "Other" fallback.
 - `models/ExerciseSet.kt` - Exercise sets with step parsing logic (computed properties: `isSuperSet`, `primaryStep`, `superStep`, `alternateTag`)
 - `models/ExerciseRecord.kt` - Aggregates set + records + pagination hints
 - `models/Record.kt` - Historical performance with volume calculation

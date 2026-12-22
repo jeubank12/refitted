@@ -46,6 +46,7 @@ import com.litus_animae.refitted.ui.compose.util.rememberDisplayCutoutBoundingRe
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.litus_animae.refitted.ui.compose.AuthButton
 import com.litus_animae.refitted.ui.compose.exercise.add.AddExercisePanel
 import com.litus_animae.refitted.ui.compose.util.appBarColors
 import com.litus_animae.refitted.ui.models.ExerciseViewModel
@@ -325,22 +326,30 @@ private fun AddExercisePickerContent(
     onClose = onClose,
     onRefreshWorkouts = { workoutPlansPagingItems.refresh() },
     isRefreshingWorkouts = workoutPlansPagingItems.loadState.refresh is LoadState.Loading,
-    authedEmail = currentEmail,
-    onSignInSuccess = { response ->
-      signInClicked = true
-      when (val credential = response.credential) {
-        is CustomCredential -> {
-          if (credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-            userModel.handleSignIn(credential.data)
-          } else {
-            Log.e("Exercise", "Unexpected type of credential")
-          }
-        }
+    bottomBar = if (currentEmail != null) null else {
+      {
+        AuthButton(
+          handleAuthSuccess = { response ->
+            signInClicked = true
+            when (val credential = response.credential) {
+              is CustomCredential -> {
+                if (credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                  userModel.handleSignIn(credential.data)
+                } else {
+                  Log.e("Exercise", "Unexpected type of credential")
+                }
+              }
 
-        else -> Log.e("Exercise", "Unexpected type of credential")
+              else -> Log.e("Exercise", "Unexpected type of credential")
+            }
+          },
+          handleAuthFailure = { Log.e("Exercise", "Sign in failed", it) },
+          handleDeAuth = {},
+          authedEmail = null,
+          webClientId = userModel.googleWebClientId,
+          ctaText = "Sign in for more exercises"
+        )
       }
-    },
-    onSignInFailure = { Log.e("Exercise", "Sign in failed", it) },
-    webClientId = userModel.googleWebClientId
+    }
   )
 }
