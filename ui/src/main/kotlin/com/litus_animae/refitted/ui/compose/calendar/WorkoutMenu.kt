@@ -134,7 +134,9 @@ fun WorkoutPlanMenu(
           }
         }
       }
-    } else if (plans.loadState.refresh is LoadState.Loading) {
+      item { HorizontalDivider() }
+    }
+    if (workoutPlanError == null && plans.loadState.refresh is LoadState.Loading) {
       item {
         Column(
           Modifier
