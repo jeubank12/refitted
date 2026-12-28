@@ -34,9 +34,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -62,15 +64,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.credentials.GetCredentialResponse
-import androidx.credentials.exceptions.GetCredentialException
 import com.litus_animae.refitted.data.models.Exercise
 import com.litus_animae.refitted.data.models.MuscleGroup
 import com.litus_animae.refitted.data.models.PlanKind
 import com.litus_animae.refitted.data.models.WorkoutPlan
-import com.litus_animae.refitted.ui.compose.AuthButton
 import com.litus_animae.refitted.ui.compose.util.appBarColors
 
 private val muscleGroups = MuscleGroup.displayNames()
@@ -139,17 +139,17 @@ fun AddExerciseList(
   /** Keyed by (workout, muscle) - a workout's cached rows are only ever for this screen's own muscle. */
   remoteExercisesByWorkout: Map<Pair<String, String>, List<Exercise>>,
   loadingWorkouts: Map<Pair<String, String>, Boolean>,
-  onLoadWorkout: (String) -> Unit,
+  /** Null when every section is already loaded - hides the per-section refresh. */
+  onLoadWorkout: ((String) -> Unit)?,
   onPick: (Exercise) -> Unit,
   onClose: () -> Unit,
-  /** Re-syncs [accessibleWorkouts] itself (new/removed plans) - separate from a section's own onLoadWorkout, which only refreshes that plan's exercises. */
-  onRefreshWorkouts: () -> Unit,
+  /** Re-syncs [accessibleWorkouts] itself (new/removed plans) - separate from a section's own onLoadWorkout, which only refreshes that plan's exercises. Null hides it. */
+  onRefreshWorkouts: (() -> Unit)?,
   isRefreshingWorkouts: Boolean,
-  /** Null when signed out - shows a "sign in for more exercises" CTA below the list. */
-  authedEmail: String?,
-  onSignInSuccess: (GetCredentialResponse) -> Unit,
-  onSignInFailure: (GetCredentialException) -> Unit,
-  webClientId: String,
+  /** Pinned below the list, e.g. a sign-in CTA or a confirm button. */
+  bottomBar: (@Composable () -> Unit)? = null,
+  /** Non-null makes each exercise a checkbox; [onPick] then toggles it. */
+  selected: Set<String>? = null,
   /** False when this is hosted as a small centered docked pane rather than a full-screen sheet - it never reaches a physical screen edge, so it shouldn't reserve display-cutout space. */
   edgeToEdge: Boolean = true,
   modifier: Modifier = Modifier
@@ -187,16 +187,16 @@ fun AddExerciseList(
           IconButton(onClick = onClose) { Icon(Icons.Default.Close, "close") }
         },
         actions = {
-          if (isRefreshingWorkouts) {
-            CircularProgressIndicator(
+          when {
+            onRefreshWorkouts == null -> {}
+            isRefreshingWorkouts -> CircularProgressIndicator(
               Modifier
                 .padding(12.dp)
                 .size(20.dp),
               color = MaterialTheme.colorScheme.onPrimary,
               strokeWidth = 2.dp
             )
-          } else {
-            IconButton(onClick = onRefreshWorkouts) {
+            else -> IconButton(onClick = onRefreshWorkouts) {
               // TODO localize
               Icon(Icons.Default.Refresh, contentDescription = "refresh plan list")
             }
@@ -205,22 +205,18 @@ fun AddExerciseList(
       )
     },
     bottomBar = {
-      if (authedEmail == null) {
-        AuthButton(
+      if (bottomBar != null) {
+        Box(
           Modifier
             .windowInsetsPadding(
               WindowInsets.navigationBars.let {
                 if (edgeToEdge) it.union(WindowInsets.displayCutout) else it
               }
             )
-            .padding(16.dp),
-          handleAuthSuccess = onSignInSuccess,
-          handleAuthFailure = onSignInFailure,
-          handleDeAuth = {},
-          authedEmail = null,
-          webClientId = webClientId,
-          ctaText = "Sign in for more exercises"
-        )
+            .padding(16.dp)
+        ) {
+          bottomBar()
+        }
       }
     }
   ) { contentPadding ->
@@ -245,7 +241,7 @@ fun AddExerciseList(
         }
         // Custom plans have no remote catalog of their own (see the KDoc above) - only ever
         // appear here from localExercisesByWorkout, so they get no refresh affordance.
-        val isRemoteSource = section.isRemoteSource
+        val isRemoteSource = section.isRemoteSource && onLoadWorkout != null
         val loading = loadingWorkouts[workout to muscle] == true
         val hasFetched = remoteExercisesByWorkout.containsKey(workout to muscle)
         // Merge rather than local ?: remote - a workout opened locally for one day is only
@@ -296,6 +292,16 @@ fun AddExerciseList(
                   color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
               }
+              val pickedHere = selected?.let { picked -> exercises.count { it.id in picked } } ?: 0
+              if (pickedHere > 0) {
+                Spacer(Modifier.width(6.dp))
+                // TODO localize
+                Text(
+                  "$pickedHere picked",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.primary
+                )
+              }
             }
             if (isRemoteSource) {
               if (loading) {
@@ -329,7 +335,7 @@ fun AddExerciseList(
             }
           }
 
-          exercises.isEmpty() && !hasFetched -> item(key = "load:$workout") {
+          exercises.isEmpty() && !hasFetched && isRemoteSource -> item(key = "load:$workout") {
             Row(
               Modifier
                 .fillMaxWidth()
@@ -356,16 +362,31 @@ fun AddExerciseList(
           }
 
           else -> items(exercises, key = { "exercise:${it.workout}:${it.id}" }) { exercise ->
-            Row(
-              Modifier
-                .fillMaxWidth()
-                .clickable { onPick(exercise) }
-                .padding(start = 10.dp, end = 6.dp, top = 15.dp, bottom = 15.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.labelLarge)
-              Icon(Icons.Default.Add, "add ${exercise.name}", tint = MaterialTheme.colorScheme.primary)
+            if (selected != null) {
+              val checked = exercise.id in selected
+              Row(
+                Modifier
+                  .fillMaxWidth()
+                  .toggleable(checked, role = Role.Checkbox) { onPick(exercise) }
+                  .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.labelLarge)
+                Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+              }
+            } else {
+              Row(
+                Modifier
+                  .fillMaxWidth()
+                  .clickable { onPick(exercise) }
+                  .padding(start = 10.dp, end = 6.dp, top = 15.dp, bottom = 15.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.Default.Add, "add ${exercise.name}", tint = MaterialTheme.colorScheme.primary)
+              }
             }
             HorizontalDivider()
           }
@@ -421,15 +442,13 @@ fun AddExercisePanel(
   accessibleWorkouts: List<WorkoutPlan>,
   remoteExercisesByWorkout: Map<Pair<String, String>, List<Exercise>>,
   loadingWorkouts: Map<Pair<String, String>, Boolean>,
-  onLoadWorkout: (String) -> Unit,
+  onLoadWorkout: ((String) -> Unit)?,
   onPick: (Exercise) -> Unit,
   onClose: () -> Unit,
-  onRefreshWorkouts: () -> Unit,
+  onRefreshWorkouts: (() -> Unit)?,
   isRefreshingWorkouts: Boolean,
-  authedEmail: String?,
-  onSignInSuccess: (GetCredentialResponse) -> Unit,
-  onSignInFailure: (GetCredentialException) -> Unit,
-  webClientId: String,
+  bottomBar: (@Composable () -> Unit)? = null,
+  selected: Set<String>? = null,
   /** False when this is hosted as a small centered docked pane rather than a full-screen sheet - it never reaches a physical screen edge, so it shouldn't reserve display-cutout space. */
   edgeToEdge: Boolean = true,
   modifier: Modifier = Modifier
@@ -452,10 +471,8 @@ fun AddExercisePanel(
       onClose = onClose,
       onRefreshWorkouts = onRefreshWorkouts,
       isRefreshingWorkouts = isRefreshingWorkouts,
-      authedEmail = authedEmail,
-      onSignInSuccess = onSignInSuccess,
-      onSignInFailure = onSignInFailure,
-      webClientId = webClientId,
+      bottomBar = bottomBar,
+      selected = selected,
       edgeToEdge = edgeToEdge
     )
     AnimatedVisibility(
@@ -644,11 +661,7 @@ private fun PreviewAddExerciseList() {
       onPick = {},
       onClose = {},
       onRefreshWorkouts = {},
-      isRefreshingWorkouts = false,
-      authedEmail = null,
-      onSignInSuccess = {},
-      onSignInFailure = {},
-      webClientId = ""
+      isRefreshingWorkouts = false
     )
   }
 }

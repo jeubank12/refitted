@@ -9,27 +9,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import com.litus_animae.refitted.data.models.ExerciseMatcher
 import com.litus_animae.refitted.data.models.Exercise
-import com.litus_animae.refitted.data.models.PlanKind
+import com.litus_animae.refitted.data.models.MuscleGroup
+import com.litus_animae.refitted.ui.compose.exercise.add.AddExercisePanel
 import com.litus_animae.refitted.ui.models.PlanJsonViewModel.PlanExercises
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.remember
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.lazy.items
@@ -43,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * Name-only creation dialog for a custom plan (design 1b) - days and exercises are added
@@ -314,9 +309,9 @@ fun DeletePlanConfirmDialog(
 }
 
 /**
- * Picks the exercises an exported exercise template lists, grouped by the server plan they come
- * from, libraries first. A search shows matches from every plan. Picking none exports the plan
- * format guide alone.
+ * Picks the exercises an exported exercise template lists, in the same library picker the custom
+ * workout builder adds exercises from, with a checkbox per exercise. Picks carry across muscle
+ * groups. Picking none exports the plan format guide alone.
  */
 @Composable
 fun ExportTemplateDialog(
@@ -325,108 +320,51 @@ fun ExportTemplateDialog(
   onExport: (exerciseIds: Set<String>) -> Unit
 ) {
   var picked by rememberSaveable { mutableStateOf(listOf<String>()) }
-  var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
-  var query by rememberSaveable { mutableStateOf("") }
-  val firstProgram = plans.firstOrNull { it.plan.kind == PlanKind.PROGRAM }?.plan
-  val searching = query.isNotBlank()
-  val shown = remember(plans, query) {
-    if (!searching) plans
-    else plans.map { section ->
-      section.copy(exercises = section.exercises.filter { it.id.contains(query.trim(), ignoreCase = true) })
-    }.filter { it.exercises.isNotEmpty() }
+  var muscle by rememberSaveable { mutableStateOf(MuscleGroup.displayNames().first()) }
+  val exercisesForMuscle = remember(plans, muscle) {
+    val prefixes = MuscleGroup.prefixesFor(muscle)
+    plans.associate { section ->
+      section.plan to section.exercises.filter { it.muscleGroup in prefixes }
+    }.filterValues { it.isNotEmpty() }
   }
-  AlertDialog(
+  Dialog(
     onDismissRequest = onDismissRequest,
-    // TODO localize
-    title = { Text("Export exercise template") },
-    text = {
-      Column {
-        Text(
-          "Pick the exercises the template lists. Pick none to export just the plan format guide; you'll match each exercise by hand when you import.",
-          style = MaterialTheme.typography.bodyMedium
-        )
-        Spacer(Modifier.height(12.dp))
-        TextField(
-          value = query,
-          onValueChange = { query = it },
-          label = { Text("Search") },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.height(320.dp)) {
-          shown.forEach { section ->
-            val workout = section.plan.workout
-            val isExpanded = searching || workout in expanded
-            item(key = "plan:$workout") {
-              if (section.plan == firstProgram && section != shown.first()) HorizontalDivider()
-              val pickedHere = section.exercises.count { it.id in picked }
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .clickable(enabled = !searching) {
-                    expanded = if (workout in expanded) expanded - workout else expanded + workout
-                  }
-                  .padding(vertical = 10.dp)
-              ) {
-                Text(
-                  workout,
-                  style = MaterialTheme.typography.titleSmall,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.weight(1f)
-                )
-                if (pickedHere > 0) {
-                  Text(
-                    "$pickedHere picked",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                  )
-                }
-                if (!searching) {
-                  Icon(if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
-                }
-              }
-            }
-            if (isExpanded) {
-              items(section.exercises, key = { "$workout:${it.id}" }) { exercise ->
-                val checked = exercise.id in picked
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(checked, role = Role.Checkbox) { isChecked ->
-                      picked = if (isChecked) picked + exercise.id else picked - exercise.id
-                    }
-                    .padding(vertical = 4.dp)
-                ) {
-                  Checkbox(checked = checked, onCheckedChange = null)
-                  Spacer(Modifier.width(12.dp))
-                  Column {
-                    Text(exercise.name ?: exercise.id, style = MaterialTheme.typography.bodyLarge)
-                    exercise.muscleGroup?.let {
-                      Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                      )
-                    }
-                  }
-                }
-              }
-            }
+    properties = DialogProperties(usePlatformDefaultWidth = false)
+  ) {
+    AddExercisePanel(
+      // TODO localize
+      title = "Export exercise template",
+      muscle = muscle,
+      onMuscleSelected = { muscle = it },
+      localExercisesByWorkout = emptyMap(),
+      accessibleWorkouts = exercisesForMuscle.keys.toList(),
+      remoteExercisesByWorkout = exercisesForMuscle.mapKeys { (plan, _) -> plan.workout to muscle },
+      loadingWorkouts = emptyMap(),
+      onLoadWorkout = null,
+      onPick = { exercise ->
+        picked = if (exercise.id in picked) picked - exercise.id else picked + exercise.id
+      },
+      onClose = onDismissRequest,
+      onRefreshWorkouts = null,
+      isRefreshingWorkouts = false,
+      selected = picked.toSet(),
+      bottomBar = {
+        Column {
+          // TODO localize
+          Text(
+            "Pick none to export just the plan format guide; you'll match each exercise by hand when you import.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+          )
+          Spacer(Modifier.height(8.dp))
+          Button(onClick = { onExport(picked.toSet()) }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (picked.isEmpty()) "Export guide only" else "Export ${picked.size}")
           }
         }
-      }
-    },
-    confirmButton = {
-      Button(onClick = { onExport(picked.toSet()) }) {
-        Text(if (picked.isEmpty()) "Export guide only" else "Export ${picked.size}")
-      }
-    },
-    dismissButton = { DialogCancelButton(onDismissRequest) }
-  )
+      },
+      edgeToEdge = false
+    )
+  }
 }
 
 /**
