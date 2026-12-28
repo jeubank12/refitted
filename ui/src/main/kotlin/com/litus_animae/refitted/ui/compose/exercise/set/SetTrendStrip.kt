@@ -90,7 +90,8 @@ fun rememberEffortSets(
   // possibly a prior day) while the SetRecord Room eventually persists stamps Instant.now() -
   // so today's sets are matched by position against however many of today's history rows have
   // already round-tripped back through recentSets, never by comparing timestamps.
-  return remember(recordedValue, todaysRecords) {
+  // Keyed on size too: a just-logged set is added to this same list instance.
+  return remember(recordedValue, todaysRecords, todaysRecords.size) {
     if (recordedValue == null) return@remember null
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
