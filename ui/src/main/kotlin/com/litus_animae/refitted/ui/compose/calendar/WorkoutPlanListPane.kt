@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CustomCredential
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.litus_animae.refitted.data.models.WorkoutPlan
@@ -92,11 +93,14 @@ fun WorkoutPlanListPane(
   affectedByCutout: Boolean = true,
 ) {
   val workoutPlanPagingItems = workoutModel.workouts.collectAsLazyPagingItems()
-  val workoutPlanError = workoutModel.workoutError
-  LaunchedEffect(workoutPlanError) {
-    if (workoutPlanError != null)
+  val workoutPlanError = workoutPlanDisplayError(workoutModel.workoutError, workoutPlanPagingItems.loadState.refresh)
+  // workoutError is the manual-error slot and announces via snackbar; a failed pager refresh
+  // shows inline in the menu instead, where its Retry action can clear it.
+  LaunchedEffect(workoutModel.workoutError) {
+    val manualError = workoutModel.workoutError
+    if (manualError != null)
       snackbarHostState.showSnackbar(
-        workoutPlanError,
+        manualError,
         duration = SnackbarDuration.Indefinite
       )
   }
@@ -211,6 +215,7 @@ fun WorkoutPlanListPane(
         workoutPlanError,
         selectedWorkoutName = selectedWorkoutName,
         onRefresh = if (wideLayout) ({ workoutPlanPagingItems.refresh() }) else null,
+        onRetry = workoutPlanPagingItems::retry,
         onSelect = onSelect,
         onCreateCustom = onCreateCustom,
         onImportPlan = onImportPlan,
@@ -300,3 +305,7 @@ fun WorkoutPlanListPane(
     }
   }
 }
+
+internal fun workoutPlanDisplayError(manualError: String?, refresh: LoadState): String? =
+  manualError
+    ?: (refresh as? LoadState.Error)?.error?.let { it.message ?: it.toString() }
