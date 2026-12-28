@@ -320,11 +320,13 @@ fun ColumnScope.ExerciseSetView(
       // The strip's own presence is driven only by showStrip (layout/feature-flag) below, not by
       // whether there's data yet, so it never animates in/out just because a set got logged.
       val shownTrend = remember { mutableStateOf<ShownTrend?>(null) }
-      SideEffect {
-        if (effortSets != null && muscleGroupTrainedAt != null) {
-          shownTrend.value = ShownTrend(exerciseSet.id, effortSets, muscleGroupTrainedAt)
-        }
+      val currentTrend = if (effortSets != null && muscleGroupTrainedAt != null) {
+        ShownTrend(exerciseSet.id, effortSets, muscleGroupTrainedAt)
+      } else {
+        null
       }
+      SideEffect { currentTrend?.let { shownTrend.value = it } }
+      val trend = currentTrend ?: shownTrend.value
 
       // Wraps its content instead of filling the available height so it floats centered rather
       // than stretching to an arbitrary bottom edge - except in the reclaim case, where the
@@ -344,8 +346,8 @@ fun ColumnScope.ExerciseSetView(
               Modifier
                 .fillMaxWidth()
                 .height(stripHeight ?: StripPreferredHeight),
-              merged = shownTrend.value?.sets.orEmpty(),
-              muscleGroupTrainedAt = shownTrend.value?.muscleGroupTrainedAt.orEmpty(),
+              merged = trend?.sets.orEmpty(),
+              muscleGroupTrainedAt = trend?.muscleGroupTrainedAt.orEmpty(),
               projected = projectedSet,
               onClick = onOpenHistory
             )
