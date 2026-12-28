@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,10 +61,12 @@ import com.litus_animae.refitted.ui.models.ExerciseViewModel
 import com.litus_animae.refitted.data.models.Record
 import com.litus_animae.refitted.data.models.SetRecord
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import java.time.Duration
 import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
 
 // Wrapped-content height of the sets TargetStepper card (48.dp IconButton row + overline
 // label + the surrounding 8.dp padding on each side) - pinned rather than measured so the
@@ -171,11 +174,6 @@ fun ColumnScope.ExerciseSetView(
     saver = Repetitions.Saver,
     inputs = arrayOf(exerciseSet.id, record)
   ) { Repetitions(if (exerciseSet.repsAreSequenced) setWithRecord.reps else record.reps) }
-  // Stable per target set, like weight/reps above - stamping Instant.now() directly into the
-  // projected EffortSet below would re-date (and needlessly re-score) it on every unrelated
-  // recomposition instead of only when the user actually moves to a new target set.
-  val projectedAt = remember(exerciseSet.id, record) { Instant.now() }
-
   // Local timer state used as fallback for the legacy ExerciseView path
   val timerRunning = rememberSaveable { mutableStateOf(false) }
   val timerDuration = rememberSaveable { mutableIntStateOf(exerciseSet.rest * 1000) }
@@ -311,7 +309,11 @@ fun ColumnScope.ExerciseSetView(
       }
       // The weight/reps currently dialed in on the steppers below, previewed on the strip one
       // step past the last real set - not yet what onSave will persist.
-      val projectedSet = if (showStrip) EffortSet(projectedAt, saveWeight, saveReps) else null
+      val projectedSet = if (showStrip && setWithRecord.exerciseIncomplete) {
+        EffortSet(rememberCurrentInstant(), saveWeight, saveReps)
+      } else {
+        null
+      }
       // Reflects the current exercise's data - real, empty/"locked", or (while effortSets is
       // still null, mid-flow-transition) whatever the previous exercise last showed, so a pager
       // swipe doesn't flash blank before the new exercise's history round-trips through Room.
@@ -457,6 +459,21 @@ fun ColumnScope.ExerciseSetView(
   if (!reclaimBottomInset) {
     completeButton()
   }
+}
+
+/**
+ * A set's score includes credit for short rest, so a projection only matches what logging it
+ * earns if it's dated to now rather than to when the target set first appeared.
+ */
+@Composable
+private fun rememberCurrentInstant(): Instant {
+  val now by produceState(Instant.now()) {
+    while (true) {
+      value = Instant.now()
+      delay(1.seconds)
+    }
+  }
+  return now
 }
 
 private val previewRecentSets: List<SetRecord> = run {

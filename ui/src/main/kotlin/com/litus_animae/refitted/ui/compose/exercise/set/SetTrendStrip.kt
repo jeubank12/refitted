@@ -43,7 +43,7 @@ import com.litus_animae.refitted.ui.compose.charts.EffortChart
 import com.litus_animae.refitted.ui.compose.charts.EffortPoint
 import com.litus_animae.refitted.ui.compose.charts.buildTrendRuns
 import com.litus_animae.refitted.ui.compose.charts.effortChartMinSlotWidth
-import com.litus_animae.refitted.ui.compose.charts.zoneColor
+import com.litus_animae.refitted.ui.compose.charts.effortColor
 import com.litus_animae.refitted.ui.compose.charts.zoneLabelRes
 import com.litus_animae.refitted.ui.compose.exercise.exampleExerciseSet
 import com.litus_animae.refitted.ui.compose.util.ExtendedTheme
@@ -220,7 +220,8 @@ fun SetTrendStrip(
           verticalAlignment = Alignment.CenterVertically
         ) {
           Text(stringResource(R.string.effort_label), style = MaterialTheme.typography.labelSmall)
-          val latestZone = windowed.lastOrNull()?.zone
+          val latest = windowed.lastOrNull()
+          val latestZone = latest?.zone
           // weight(1f) claims whatever the "Effort" label didn't, so the countdown text (much
           // longer than a zone label) is guaranteed the 8dp gap and a bound on its own width
           // instead of butting straight up against "Effort" under SpaceBetween.
@@ -246,13 +247,13 @@ fun SetTrendStrip(
                 Modifier
                   .size(8.dp)
                   .background(
-                    zoneColor(
-                      latestZone,
+                    effortColor(
+                      latest.z ?: 0.0,
                       MaterialTheme.colorScheme.primary,
                       ExtendedTheme.colors.goodAttention.color,
                       ExtendedTheme.colors.timerAmber.color,
                       MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
-                    ),
+                    ).copy(alpha = 1f),
                     CircleShape
                   )
               )

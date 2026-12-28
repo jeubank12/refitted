@@ -537,35 +537,12 @@ fun EffortChart(
       // Interpolating the squared diameter and taking the root keeps size proportional to area.
       val clampedSize = point.size.coerceIn(0f, 1f)
       val diameter = sqrt(lerp(minPx * minPx, maxPx * maxPx, clampedSize))
-      // A projected point is colored from where its own weight falls within the funnel band at
-      // its x, not z - the band there is causally derived from real history alone (see
-      // SetTrendStrip's kdoc), so this is a real, stable read of "where does this land," and it
-      // guarantees the dot always agrees with the gradient drawn under it. z is a good match for
-      // an already-*completed* set (it says how that specific rep/rest/recency combination
-      // compared to expectation) but a poor one for a hypothetical - a projection swinging to an
-      // aggressive rep count can produce a z on a completely different footing than the band's
-      // own rep-target anchors, reading as a jump relative to the band even when the weight
-      // itself sits right where the band would predict. Falls through to the normal z/zone path
-      // when there's no matching band tail to read (e.g. still COLD).
-      val bandColor = if (point.projected) {
-        val top = bandTop.lastOrNull()?.lastOrNull()?.second
-        val bottom = bandBottom.lastOrNull()?.lastOrNull()?.second
-        val mid = bandMid.lastOrNull()?.lastOrNull()?.second
-        if (top != null && bottom != null && mid != null) {
-          bandRelativeColor(point.weight, top, bottom, mid, baseColor, peakColor, punishedColor)
-        } else {
-          null
-        }
-      } else {
-        null
-      }
       // Bubbles with a z-score read as solid, unlike the funnel band behind them - force full
       // opacity here rather than in effortColor itself, whose below-on-curve anchors carry real
       // white-blended RGB (not alpha) specifically so they stay visible once forced opaque. A
       // COLD dot (no expectation yet, z null) has no such RGB fade - it keeps zoneColor's true
       // alpha instead, since there's no band underneath it to fight for legibility against.
-      val color = bandColor
-        ?: point.z?.let { effortColor(it, baseColor, peakColor, punishedColor, coldColor).copy(alpha = 1f) }
+      val color = point.z?.let { effortColor(it, baseColor, peakColor, punishedColor, coldColor).copy(alpha = 1f) }
         ?: zoneColor(point.zone, baseColor, peakColor, punishedColor, coldColor)
       val center = Offset(px(point.x), py(point.weight))
       drawPoints(listOf(center), PointMode.Points, color, diameter, StrokeCap.Round)
@@ -728,41 +705,6 @@ internal fun effortColor(
     val (zHi, colorHi) = anchors[i + 1]
     if (clamped <= zHi) {
       val t = if (zHi <= zLo) 0f else ((clamped - zLo) / (zHi - zLo)).toFloat()
-      return lerp(colorLo, colorHi, t)
-    }
-  }
-  return punishedColor
-}
-
-/** Colors a point the same way the funnel band's own gradient mesh would at [weight]'s height
- * between [bottomWeight] and [topWeight] - see the caller in [EffortChart]'s point-drawing loop.
- * Mirrors the mesh's own row semantics (same [midWeight]-derived on-curve/growth breakpoints as
- * the mesh loop, so the two can't diverge): flat [baseColor] at and below the on-curve stop (the
- * mesh has no second hue fading in there either - see the mesh loop's own comment), [baseColor]
- * to [peakColor] up to the growth stop, then [peakColor] to [punishedColor] beyond it to the top
- * edge, clamped flat past either edge (a hypothetical past the heavy/4-rep edge reads exactly
- * like the mesh's own top edge does, not some off-scale extreme).
- */
-private fun bandRelativeColor(
-  weight: Float,
-  topWeight: Float,
-  bottomWeight: Float,
-  midWeight: Float,
-  baseColor: Color,
-  peakColor: Color,
-  punishedColor: Color
-): Color {
-  val span = topWeight - bottomWeight
-  if (span <= 0f) return baseColor
-  val fracTrend = ((midWeight - bottomWeight) / span).coerceIn(0f, 1f)
-  val fracGrowth = lerp(fracTrend, 1f, 0.5f)
-  val frac = ((weight - bottomWeight) / span).coerceIn(0f, 1f)
-  val anchors = listOf(0f to baseColor, fracTrend to baseColor, fracGrowth to peakColor, 1f to punishedColor)
-  for (i in 0 until anchors.size - 1) {
-    val (fLo, colorLo) = anchors[i]
-    val (fHi, colorHi) = anchors[i + 1]
-    if (frac <= fHi) {
-      val t = if (fHi <= fLo) 0f else (frac - fLo) / (fHi - fLo)
       return lerp(colorLo, colorHi, t)
     }
   }
