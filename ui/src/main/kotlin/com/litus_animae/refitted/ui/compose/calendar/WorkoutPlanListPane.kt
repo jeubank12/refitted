@@ -306,6 +306,8 @@ fun WorkoutPlanListPane(
   }
 }
 
+// TODO localize
 internal fun workoutPlanDisplayError(manualError: String?, refresh: LoadState): String? =
   manualError
-    ?: (refresh as? LoadState.Error)?.error?.let { it.message ?: it.toString() }
+    ?: (refresh as? LoadState.Error)?.error
+      ?.let { it.message?.takeIf(String::isNotBlank) ?: "There was an error loading workouts" }

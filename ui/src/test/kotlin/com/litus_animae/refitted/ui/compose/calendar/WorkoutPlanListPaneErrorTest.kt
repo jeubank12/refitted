@@ -18,10 +18,17 @@ class WorkoutPlanListPaneErrorTest {
     }
 
     @Test
-    fun `a failed refresh without a message shows the throwable itself`() {
+    fun `a failed refresh without a message shows the fallback message`() {
       assertThat(
         workoutPlanDisplayError(null, LoadState.Error(IllegalStateException()))
-      ).isEqualTo("java.lang.IllegalStateException")
+      ).isEqualTo("There was an error loading workouts")
+    }
+
+    @Test
+    fun `a blank refresh message shows the fallback message`() {
+      assertThat(
+        workoutPlanDisplayError(null, LoadState.Error(IllegalStateException("")))
+      ).isEqualTo("There was an error loading workouts")
     }
 
     @Test
