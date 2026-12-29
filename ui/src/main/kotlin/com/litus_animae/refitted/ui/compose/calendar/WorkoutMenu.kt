@@ -72,6 +72,7 @@ fun WorkoutPlanMenu(
   // rather than being dismissed on selection like at Compact width.
   selectedWorkoutName: String?,
   onRefresh: (() -> Unit)? = null,
+  onRetry: (() -> Unit)? = null,
   onSelect: (WorkoutPlan) -> Unit,
   onCreateCustom: () -> Unit = {},
   onImportPlan: () -> Unit = {},
@@ -113,17 +114,29 @@ fun WorkoutPlanMenu(
     }
 
     if (workoutPlanError != null) {
-      // FIXME cannot refresh once error is set
       item {
-        Text(
-          workoutPlanError,
-          Modifier
-            .fillMaxWidth()
-            .padding(start = 10.dp, top = 15.dp, bottom = 15.dp),
-          style = MaterialTheme.typography.labelLarge
-        )
+        Row(
+          Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Text(
+            workoutPlanError,
+            Modifier
+              .weight(1f)
+              .padding(start = 10.dp, top = 15.dp, bottom = 15.dp),
+            style = MaterialTheme.typography.labelLarge
+          )
+          if (onRetry != null) {
+            // TODO localize
+            TextButton(onRetry) {
+              Text("Retry")
+            }
+          }
+        }
       }
-    } else if (plans.loadState.refresh is LoadState.Loading) {
+      item { HorizontalDivider() }
+    }
+    if (workoutPlanError == null && plans.loadState.refresh is LoadState.Loading) {
       item {
         Column(
           Modifier
