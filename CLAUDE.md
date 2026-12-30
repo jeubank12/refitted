@@ -31,14 +31,6 @@ npm run build
 npm run lint
 ```
 
-### Admin Lambda Functions
-```bash
-cd admin
-npm ci
-npm run build <path-to-lambda-file>
-npm run lint
-```
-
 ## Testing
 
 ### Unit Tests
@@ -318,8 +310,7 @@ repository.someFlow.test {
 
 GitHub Actions workflows (`.github/workflows/build.yml`):
 - **Android**: Builds on JDK 17, requires `google-services.json` secret, runs `assembleRelease`
-- **Web**: Node.js 20.15, requires Firebase/AWS secrets, runs `npm run build` and `npm run lint`
-- **Admin**: Lambda function builds, matrix strategy for changed files only
+- **Web**: Node.js 24.21, requires Firebase/AWS secrets, runs `npm run build` and `npm run lint`
 - **Infra**: CDK app in `infra/`, runs `tsc --noEmit` and `cdk synth` (no AWS credentials needed)
 - **Checks**: Blocks fixup commit merges, path-based job filtering
 
@@ -331,18 +322,13 @@ This repository contains three separate applications:
    - Modules: `:app`, `:ui`, `:data`, `:room`, `:dynamo`, `:garmin`, `:util`, `:identity`
    - See module-specific `CLAUDE.md` files for details
 
-2. **web/** - Next.js web interface (TypeScript + React + Redux + Material-UI)
-   - Separate web application sharing DynamoDB backend
+2. **web/** - Next.js web interface (TypeScript + React + Material-UI)
+   - Shares the DynamoDB backend with the Android app
 
-3. **admin/** - AWS Lambda functions (TypeScript)
-   - Backend administration functions
-
-4. **connectiq/** - Garmin Connect IQ watch app (Monkey C), paired with the phone via `:garmin`
+3. **connectiq/** - Garmin Connect IQ watch app (Monkey C), paired with the phone via `:garmin`
    - Deliberately outside the Gradle build - different toolchain, no CI job
    - See `connectiq/CLAUDE.md` for build instructions and Monkey C gotchas (device button mapping,
      Picker/NumberPicker, module-scope quirks)
-
-All Android/web/admin components share the same AWS DynamoDB backend for data storage.
 
 ## Code Conventions
 
